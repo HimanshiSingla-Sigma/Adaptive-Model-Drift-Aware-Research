@@ -4,7 +4,9 @@ from __future__ import annotations
 import logging
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse, FileResponse
 
 from .routes.health import router as health_router
 from .routes.projects import router as projects_router
@@ -50,14 +52,28 @@ def create_app() -> FastAPI:
             },
         )
 
+    # Static Frontend mounting
+    frontend_dist = Path("frontend/dist")
+    if frontend_dist.is_dir():
+        app.mount("/dashboard", StaticFiles(directory=str(frontend_dist), html=True), name="dashboard")
+        assets_dir = frontend_dist / "assets"
+        if assets_dir.is_dir():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
     # Root endpoint
     @app.get("/")
-    def root():
+    def root(request: Request):
+        accept = request.headers.get("accept", "")
+        if "text/html" in accept and not accept.startswith("*/*"):
+            index_path = frontend_dist / "index.html"
+            if index_path.exists():
+                return FileResponse(index_path)
         return {
             "name": "AMDA Autonomous MLOps Platform API",
             "version": "1.0.0",
             "docs": "/docs",
             "health": "/api/v1/health",
+            "dashboard": "/dashboard",
         }
 
     # Mount API v1 Routers
