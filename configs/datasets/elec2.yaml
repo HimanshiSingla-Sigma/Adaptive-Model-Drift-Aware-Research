@@ -1,0 +1,76 @@
+# ==============================================================================
+# ELEC2 Electricity Market Dataset Configuration
+# ==============================================================================
+dataset:
+  name: "elec2"
+  display_name: "Australian New South Wales Electricity Market (ELEC2)"
+  description: "Standard concept drift benchmark measuring electricity price movements (DOWN vs UP)"
+  source_file: "amda_notebook.ipynb/electricity-normalized.csv"
+  task_type: "binary_classification"
+  total_rows: 45312
+  
+target:
+  name: "class"
+  positive_class: "UP"
+  negative_class: "DOWN"
+  class_mapping:
+    DOWN: 0
+    UP: 1
+
+features:
+  raw_count: 8
+  raw_columns:
+    - name: "date"
+      type: "float"
+      description: "Normalized date representation"
+    - name: "day"
+      type: "int"
+      description: "Day of the week (1-7)"
+    - name: "period"
+      type: "float"
+      description: "Half-hour interval of the day (0-47 normalized)"
+    - name: "nswprice"
+      type: "float"
+      description: "Electricity price in New South Wales"
+    - name: "nswdemand"
+      type: "float"
+      description: "Electricity demand in New South Wales"
+    - name: "vicprice"
+      type: "float"
+      description: "Electricity price in Victoria"
+    - name: "vicdemand"
+      type: "float"
+      description: "Electricity demand in Victoria"
+    - name: "transfer"
+      type: "float"
+      description: "Scheduled electricity transfer between NSW and Victoria"
+
+preprocessing:
+  imputation_strategy: "median"
+  feature_engineering_enabled: true
+  engineered_feature_count: 17
+  feature_selection:
+    method: "mutual_info_classif"
+    k_selected_features: 14
+    min_features: 5
+    max_percentage: 0.80
+  dimensionality_reduction:
+    method: "pca"
+    n_components: 9
+    min_explained_variance: 0.95
+
+split_strategy:
+  type: "temporal_or_stratified"
+  train_ratio: 0.60
+  validation_ratio: 0.20
+  test_ratio: 0.20
+  stratify: true
+  shuffle_validation: false # Temporal integrity
+
+evaluation:
+  primary_metric: "f1"
+  secondary_metrics:
+    - "accuracy"
+    - "roc_auc"
+    - "precision"
+    - "recall"

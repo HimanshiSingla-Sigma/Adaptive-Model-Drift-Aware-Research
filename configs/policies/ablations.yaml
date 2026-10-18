@@ -1,0 +1,101 @@
+# ==============================================================================
+# AMDA Policy Variants & Ablations Configuration (A1-A6, B0-B6)
+# ==============================================================================
+ablations:
+  - variant: "A1"
+    name: "AMDA_NO_REUSE"
+    description: "Disables historical model repository and REUSE action"
+    overrides:
+      allow_reuse: false
+      costs:
+        reuse: 999.0 # Prohibitive cost
+
+  - variant: "A2"
+    name: "AMDA_NO_COST"
+    description: "Disables cost awareness in utility calculation (lambda=0, all costs=0)"
+    overrides:
+      weights:
+        utility:
+          cost_lambda: 0.00
+      costs:
+        retrain: 0.00
+        update: 0.00
+        reuse: 0.00
+        skip: 0.00
+        staleness_penalty: 0.00
+
+  - variant: "A3"
+    name: "AMDA_NO_SEVERITY"
+    description: "Disables multi-metric aggregation; uses single raw KS statistic"
+    overrides:
+      weights:
+        drift_severity:
+          alpha_ks: 1.00
+          beta_wasserstein: 0.00
+          gamma_jensen_shannon: 0.00
+
+  - variant: "A4"
+    name: "AMDA_NO_MULTICRITERIA"
+    description: "Ignores data quality, staleness, and historical compatibility evidence"
+    overrides:
+      ignore_data_quality: true
+      ignore_staleness: true
+      allow_reuse: false
+
+  - variant: "A5"
+    name: "AMDA_NO_LLM"
+    description: "Executes deterministic decision engine without LangGraph / Groq interpretation"
+    overrides:
+      enable_llm_orchestration: false
+      enable_llm_explanation: false
+
+  - variant: "A6"
+    name: "AMDA_CONSERVATIVE_GATE"
+    description: "High safety threshold; higher validation gain margin and mandatory human approval"
+    overrides:
+      thresholds:
+        reuse:
+          min_validation_gain: 0.05 # Higher required margin
+      constraints:
+        require_human_approval: true
+
+baselines:
+  - variant: "B0"
+    name: "NO_ADAPTATION"
+    description: "Static incumbent model; never adapts"
+    strategy: "static"
+
+  - variant: "B1"
+    name: "PERIODIC_RETRAINING"
+    description: "Retrains unconditionally every P batches"
+    strategy: "periodic"
+    period_windows: 5
+
+  - variant: "B2"
+    name: "DRIFT_TRIGGERED_RETRAINING"
+    description: "Retrains whenever KS drift p-value < 0.05"
+    strategy: "drift_triggered"
+    detector: "ks"
+
+  - variant: "B3"
+    name: "ALWAYS_UPDATE"
+    description: "Applies incremental update every window (SGD only)"
+    strategy: "always_update"
+
+  - variant: "B4"
+    name: "HISTORICAL_REUSE"
+    description: "Unconstrained similarity-based reuse upon drift alarm"
+    strategy: "naive_reuse"
+
+  - variant: "B5"
+    name: "SEVERITY_THRESHOLD_3TIER"
+    description: "3-tier severity policy from Shakhovska & Pukach (2025)"
+    strategy: "severity_3tier"
+    thresholds:
+      theta_1: 0.05
+      theta_2: 0.10
+
+  - variant: "B6"
+    name: "CARA_STYLE"
+    description: "Cost-aware retraining algorithm from Mahadevan & Mathioudakis (2023)"
+    strategy: "cara"

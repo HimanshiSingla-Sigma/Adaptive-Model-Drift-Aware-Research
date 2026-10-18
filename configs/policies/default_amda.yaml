@@ -1,0 +1,47 @@
+# ==============================================================================
+# AMDA Default Deterministic Policy Configuration (A0)
+# ==============================================================================
+policy:
+  variant: "A0"
+  name: "AMDA_FULL"
+  version: "1.0.0"
+  description: "Complete evidence-based adaptation policy combining multi-criteria drift, performance, cost, and historical reuse"
+  authoritative_mode: "deterministic"
+
+weights:
+  drift_severity:
+    alpha_ks: 0.40
+    beta_wasserstein: 0.30
+    gamma_jensen_shannon: 0.30
+  utility:
+    drift_weight: 1.00
+    cost_lambda: 0.50
+    concept_similarity_weight: 1.00
+
+thresholds:
+  drift:
+    theta_1: 0.05       # Low severity upper bound
+    theta_2: 0.10       # Moderate severity upper bound / High severity trigger
+    psi_stable: 0.10
+    psi_significant: 0.25
+    ks_p_value: 0.05
+  performance:
+    tau_perf_moderate: 0.05  # 5% degradation
+    tau_perf_severe: 0.10    # 10% degradation
+  reuse:
+    tau_concept_similarity: 0.85
+    min_validation_gain: 0.01
+
+costs:
+  retrain: 1.00
+  update: 0.30
+  reuse: 0.10
+  skip: 0.00
+  staleness_penalty: 0.20
+
+constraints:
+  min_sample_size: 50
+  min_update_samples: 30
+  enforce_model_compatibility: true
+  require_human_approval: false
+  fallback_action: "SKIP"

@@ -1,0 +1,172 @@
+# ==============================================================================
+# AMDA FROZEN RESEARCH PROTOCOL VERSION 1.0
+# ==============================================================================
+# Immutable reference specification for AMDA drift-aware autonomous MLOps platform.
+# All experimental matrices, policy evaluations, and result aggregations must link
+# to this protocol definition or an explicitly approved subsequent version.
+
+protocol:
+  version: "1.0.0"
+  name: "AMDA_Standard_Research_Protocol"
+  description: "Evidence-based four-action adaptation under multi-criteria drift"
+  authoritative_decision_engine: "deterministic_policy"
+  llm_role: "evidence_interpretation_and_orchestration"
+
+reproducibility:
+  # The 5 primary protocol seeds for multi-seed statistical evaluation
+  seeds: [42, 123, 456, 789, 1024]
+  target_seed_count: 5
+  extended_seed_count: 30
+
+data_windows:
+  reference_window_type: "fixed_initial_holdout"
+  current_window_type: "sliding_or_tumbling_batch"
+  min_sample_count: 50
+  min_update_sample_count: 30
+  zero_proportion_smoothing: 1.0e-4
+
+drift_detection:
+  kolmogorov_smirnov:
+    weight: 0.4
+    alpha_significance: 0.05
+    description: "Two-sample supremum CDF distance with asymptotic p-value"
+  wasserstein_1:
+    weight: 0.3
+    normalization_method: "pooled_range"
+    description: "Empirical Earth Mover's Distance normalized by pooled feature range"
+  jensen_shannon:
+    weight: 0.3
+    logarithm_base: 2
+    laplace_smoothing: 1.0e-7
+    binning_strategy: "quantile"
+    bin_count: 10
+    description: "Symmetric bounded divergence over empirical feature histograms"
+  population_stability_index:
+    bin_count: 10
+    zero_smoothing: 1.0e-4
+    threshold_stable: 0.10
+    threshold_moderate: 0.25
+    description: "Population stability index with reference-derived quantile bins"
+
+severity_assessment:
+  formula: "S = alpha * d_KS + beta * d_W + gamma * d_JS"
+  weights:
+    alpha: 0.4
+    beta: 0.3
+    gamma: 0.3
+  thresholds:
+    theta_1: 0.05       # Boundary between low severity (SKIP/REUSE) and moderate (UPDATE)
+    theta_2: 0.10       # Boundary between moderate (UPDATE) and high severity (RETRAIN)
+  alternative_theta_2_caption: 0.15 # Sensitivity analysis parameter from Shakhovska & Pukach (2025)
+
+predictive_performance:
+  higher_is_better_metrics: ["accuracy", "macro_f1", "weighted_f1", "precision", "recall", "roc_auc"]
+  lower_is_better_metrics: ["mae", "rmse", "log_loss"]
+  degradation_thresholds:
+    tau_perf_moderate: 0.05
+    tau_perf_severe: 0.10
+  missing_label_behavior: "mark_unavailable" # Never infer performance degradation from drift
+
+model_capabilities:
+  update_capable_estimators:
+    - "SGDClassifier"
+    - "SGDRegressor"
+    - "PassiveAggressiveClassifier"
+    - "MultinomialNB"
+  retrain_only_estimators:
+    - "RandomForestClassifier"
+    - "RandomForestRegressor"
+    - "GradientBoostingClassifier"
+    - "DecisionTreeClassifier"
+    - "XGBClassifier"
+    - "XGBRegressor"
+
+adaptation_costs:
+  c_retrain: 1.00
+  c_update: 0.30
+  c_reuse: 0.10
+  c_skip: 0.00
+  c_stale: 0.20
+  lambda_tradeoff: 0.50
+
+candidate_validation:
+  min_performance_gain_margin: 0.01 # Candidate must exceed incumbent by delta_margin
+  require_human_approval: false      # Set to true for A6 Conservative Gate
+  allow_immediate_promotion: true
+
+actions:
+  - RETRAIN
+  - UPDATE
+  - REUSE
+  - SKIP
+
+scenarios:
+  - id: "SCENARIO_1_STABLE"
+    name: "Stable Distribution"
+    description: "No change in P(X) or P(y|X)"
+  - id: "SCENARIO_2_COVARIATE_DRIFT"
+    name: "Covariate Drift"
+    description: "Shift in P(X) with invariant P(y|X)"
+  - id: "SCENARIO_3_PRIOR_DRIFT"
+    name: "Prior Drift"
+    description: "Shift in class prior P(y)"
+  - id: "SCENARIO_4_CONCEPT_DRIFT"
+    name: "Concept Drift"
+    description: "Shift in conditional distribution P(y|X) with verified performance loss"
+  - id: "SCENARIO_5_RECURRING_DRIFT"
+    name: "Recurring Concept Drift"
+    description: "Distribution switches C1 -> C2 -> C1"
+  - id: "SCENARIO_6_TRANSIENT_SPIKE"
+    name: "Transient Drift Spike"
+    description: "Temporary anomaly that rapidly reverts to reference distribution"
+  - id: "SCENARIO_7_GRADUAL_DRIFT"
+    name: "Gradual Drift"
+    description: "Slow progressive shift over multiple consecutive monitoring windows"
+
+policy_variants:
+  # Proposed Full AMDA
+  - id: "A0"
+    name: "AMDA_FULL"
+    description: "Complete evidence engine + deterministic 4-action policy + LangGraph/Groq"
+  # Ablations
+  - id: "A1"
+    name: "AMDA_NO_REUSE"
+    description: "Disables REUSE action; restricts to RETRAIN, UPDATE, SKIP"
+  - id: "A2"
+    name: "AMDA_NO_COST"
+    description: "Disables cost awareness (lambda = 0, C = 0)"
+  - id: "A3"
+    name: "AMDA_NO_SEVERITY"
+    description: "Replaces multi-metric severity S with single raw KS statistic"
+  - id: "A4"
+    name: "AMDA_NO_MULTICRITERIA"
+    description: "Uses single drift signal without data quality or staleness checks"
+  - id: "A5"
+    name: "AMDA_NO_LLM"
+    description: "Bypasses Groq natural language layer; deterministic engine only"
+  - id: "A6"
+    name: "AMDA_CONSERVATIVE_GATE"
+    description: "Strict candidate promotion margin and mandatory human approval"
+  # Literature Baselines
+  - id: "B0"
+    name: "NO_ADAPTATION"
+    description: "Static incumbent model; never adapts"
+  - id: "B1"
+    name: "PERIODIC_RETRAINING"
+    description: "Retrains unconditionally every P monitoring windows"
+    period_batches: 5
+  - id: "B2"
+    name: "DRIFT_TRIGGERED_RETRAINING"
+    description: "Retrains whenever unweighted drift detector signals alarm"
+  - id: "B3"
+    name: "ALWAYS_UPDATE"
+    description: "Applies incremental update every batch (update-capable estimators only)"
+  - id: "B4"
+    name: "HISTORICAL_REUSE"
+    description: "Similarity-based model reuse on drift alarm without strict compatibility gate"
+  - id: "B5"
+    name: "SEVERITY_THRESHOLD_3TIER"
+    description: "Literature baseline from Shakhovska & Pukach (2025)"
+  - id: "B6"
+    name: "CARA_STYLE"
+    description: "Cost-aware retraining algorithm from Mahadevan & Mathioudakis (2023)"

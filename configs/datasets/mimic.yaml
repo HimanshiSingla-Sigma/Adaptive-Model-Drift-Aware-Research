@@ -1,0 +1,79 @@
+# ==============================================================================
+# MIMIC Clinical Benchmark Dataset Configuration
+# ==============================================================================
+dataset:
+  name: "mimic"
+  display_name: "MIMIC Clinical Risk & Drift Benchmark"
+  description: "ICU patient monitoring stream measuring clinical risk and concept drift across hospital cohorts"
+  source_file: "data/mimic_clinical_stream.csv"
+  task_type: "binary_classification"
+  
+target:
+  name: "mortality"
+  positive_class: 1
+  negative_class: 0
+  class_mapping:
+    SURVIVED: 0
+    EXPIRED: 1
+
+features:
+  raw_count: 12
+  raw_columns:
+    - name: "age"
+      type: "float"
+      description: "Patient age in years"
+    - name: "heart_rate"
+      type: "float"
+      description: "Mean heart rate in first 24h"
+    - name: "systolic_bp"
+      type: "float"
+      description: "Mean systolic blood pressure"
+    - name: "respiratory_rate"
+      type: "float"
+      description: "Mean respiratory rate"
+    - name: "temperature"
+      type: "float"
+      description: "Body temperature in Celsius"
+    - name: "spo2"
+      type: "float"
+      description: "Oxygen saturation percentage"
+    - name: "gcs"
+      type: "int"
+      description: "Glasgow Coma Scale score"
+    - name: "wbc"
+      type: "float"
+      description: "White blood cell count"
+    - name: "glucose"
+      type: "float"
+      description: "Blood glucose level"
+    - name: "creatinine"
+      type: "float"
+      description: "Serum creatinine level"
+    - name: "bun"
+      type: "float"
+      description: "Blood urea nitrogen"
+    - name: "admission_type"
+      type: "categorical"
+      description: "Emergency, Urgent, or Elective"
+
+preprocessing:
+  imputation_strategy: "median"
+  categorical_encoding: "one_hot"
+  scaling: "standard"
+  feature_selection:
+    method: "variance_threshold"
+    threshold: 0.01
+
+split_strategy:
+  type: "temporal_cohort"
+  train_ratio: 0.60
+  validation_ratio: 0.20
+  test_ratio: 0.20
+
+evaluation:
+  primary_metric: "roc_auc"
+  secondary_metrics:
+    - "f1"
+    - "precision"
+    - "recall"
+    - "brier_score"
