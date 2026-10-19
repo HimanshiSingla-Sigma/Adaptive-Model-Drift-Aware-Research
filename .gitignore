@@ -58,6 +58,7 @@ htmlcov/
 
 # Local database / temporary data
 *.sqlite3
+data/uploads/
 *.log
 scratch/
 tmp/

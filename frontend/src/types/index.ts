@@ -142,3 +142,87 @@ export interface BenchmarkRow {
   adaptation_rate: number;
   compute_cost_index: number;
 }
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  display_name: string;
+}
+
+export interface AuthSession {
+  user: AuthUser;
+  access_token: string;
+  project: {
+    id: string;
+    name: string;
+  };
+  persistence_mode: string;
+}
+
+export interface ColumnSummary {
+  name: string;
+  dtype: string;
+  missing_count: number;
+  unique_count: number;
+  sample_values: any[];
+}
+
+export interface DatasetPreview {
+  dataset_id: string;
+  dataset_name: string;
+  row_count: number;
+  column_count: number;
+  columns: ColumnSummary[];
+  preview_rows: Record<string, any>[];
+  recommended_target: string;
+  source_type: 'upload' | 'sample';
+}
+
+export interface SampleDatasetCatalogItem {
+  id: string;
+  name: string;
+  description: string;
+  target_column: string;
+  task_type: string;
+  recommended_model: string;
+  row_count: number;
+  feature_count: number;
+  tags: string[];
+}
+
+export interface ToolExecutionLog {
+  step_index: number;
+  agent_name: string;
+  tool_name: string;
+  status: string;
+  duration_ms: number;
+  summary: string;
+  details: Record<string, any>;
+}
+
+export interface AutoMLPipelineResult {
+  status: string;
+  dataset_name: string;
+  target_column: string;
+  model_type: string;
+  metrics: {
+    accuracy: number;
+    macro_f1: number;
+    weighted_f1: number;
+    precision: number;
+    recall: number;
+    roc_auc: number;
+    train_time_sec: number;
+    test_samples: number;
+  };
+  feature_importances: Record<string, number>;
+  confusion_matrix: {
+    labels: string[];
+    matrix: number[][];
+  };
+  executive_summary_markdown: string;
+  is_llm_generated: boolean;
+  groq_model: string;
+  persisted_ids: Record<string, string>;
+  tool_execution_logs: ToolExecutionLog[];
+}

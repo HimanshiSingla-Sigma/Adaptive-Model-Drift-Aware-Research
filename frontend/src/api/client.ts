@@ -72,4 +72,58 @@ export const api = {
     const res = await fetch(`${BASE_URL}/research/export?format=${format}`);
     return res.text();
   },
+
+  // Auth APIs
+  signUp: (data: { email: string; password: string; display_name?: string }) =>
+    fetchJson<any>('/auth/signup', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  login: (data: { email: string; password: string }) =>
+    fetchJson<any>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  // AutoML Studio APIs
+  getSampleDatasets: () =>
+    fetchJson<any[]>('/automl/sample-datasets'),
+
+  loadSampleDataset: (sample_id: string) =>
+    fetchJson<any>(`/automl/load-sample?sample_id=${encodeURIComponent(sample_id)}`, {
+      method: 'POST',
+    }),
+
+  uploadDataset: async (file: File): Promise<any> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch(`${BASE_URL}/automl/upload-dataset`, {
+      method: 'POST',
+      body: formData,
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Upload failed [${res.status}]: ${errText}`);
+    }
+    return res.json();
+  },
+
+  runAutoMLPipeline: (req: {
+    dataset_id?: string;
+    sample_id?: string;
+    dataset_name?: string;
+    target_column: string;
+    model_type: string;
+    test_size?: number;
+    seed?: number;
+    missing_strategy?: string;
+    scaling?: string;
+    user_id?: string;
+    project_name?: string;
+  }) =>
+    fetchJson<any>('/automl/run-pipeline', {
+      method: 'POST',
+      body: JSON.stringify(req),
+    }),
 };

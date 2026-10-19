@@ -19,6 +19,8 @@ from .routes.monitoring import router as monitoring_router
 from .routes.policy import router as policy_router
 from .routes.orchestration import router as orchestration_router
 from .routes.research import router as research_router
+from .routes.auth import router as auth_router
+from .routes.automl import router as automl_router
 
 logger = logging.getLogger("amda.api")
 
@@ -89,6 +91,8 @@ def create_app() -> FastAPI:
     app.include_router(policy_router, prefix=api_v1_prefix)
     app.include_router(orchestration_router, prefix=api_v1_prefix)
     app.include_router(research_router, prefix=api_v1_prefix)
+    app.include_router(auth_router, prefix=api_v1_prefix)
+    app.include_router(automl_router, prefix=api_v1_prefix)
 
     return app
 
