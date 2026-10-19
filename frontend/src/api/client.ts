@@ -126,4 +126,25 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(req),
     }),
+
+  getProjectStatus: (projectName?: string, projectId?: string) => {
+    const params = new URLSearchParams();
+    if (projectName) params.append('project_name', projectName);
+    if (projectId) params.append('project_id', projectId);
+    const query = params.toString() ? `?${params.toString()}` : '';
+    return fetchJson<any>(`/automl/project-status${query}`);
+  },
+
+  runDriftPipeline: (req: {
+    project_id?: string;
+    project_name?: string;
+    dataset_id?: string;
+    sample_id?: string;
+    target_column?: string;
+    has_labels?: boolean;
+  }) =>
+    fetchJson<any>('/automl/run-drift-pipeline', {
+      method: 'POST',
+      body: JSON.stringify(req),
+    }),
 };

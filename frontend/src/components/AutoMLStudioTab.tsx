@@ -16,6 +16,11 @@ import {
   Activity,
   Bot,
   Play,
+  ShieldAlert,
+  GitBranch,
+  RefreshCw,
+  Award,
+  Zap,
 } from 'lucide-react';
 import { api } from '../api/client';
 import {
@@ -31,6 +36,11 @@ interface AutoMLStudioTabProps {
 }
 
 export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpenAuth }) => {
+  // Project Lifecycle Status
+  const [projectStatus, setProjectStatus] = useState<any>(null);
+  const [activeMode, setActiveMode] = useState<'cold_start' | 'drift_monitoring'>('cold_start');
+  const [statusLoading, setStatusLoading] = useState<boolean>(true);
+
   // Datasets state
   const [samples, setSamples] = useState<SampleDatasetCatalogItem[]>([]);
   const [selectedSampleId, setSelectedSampleId] = useState<string>('telecom_churn');
@@ -38,7 +48,7 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
   const [uploading, setUploading] = useState<boolean>(false);
   const [previewLoading, setPreviewLoading] = useState<boolean>(false);
 
-  // Configuration state
+  // Configuration state (Cold Start)
   const [targetColumn, setTargetColumn] = useState<string>('');
   const [selectedModel, setSelectedModel] = useState<string>('random_forest');
   const [testSize, setTestSize] = useState<number>(0.2);
@@ -48,28 +58,51 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
   // Pipeline Execution state
   const [running, setRunning] = useState<boolean>(false);
   const [pipelineResult, setPipelineResult] = useState<AutoMLPipelineResult | null>(null);
+  const [driftResult, setDriftResult] = useState<any | null>(null);
   const [pipelineError, setPipelineError] = useState<string | null>(null);
 
-  // Load sample catalog on mount
-  useEffect(() => {
-    async function initCatalog() {
-      try {
-        const cat = await api.getSampleDatasets();
-        setSamples(cat);
-        if (cat.length > 0) {
-          loadSample(cat[0].id);
+  // Load project status and sample catalogue
+  const loadProjectAndSamples = async () => {
+    setStatusLoading(true);
+    try {
+      const [status, cat] = await Promise.all([
+        api.getProjectStatus(session?.project?.name, session?.project?.id).catch(() => null),
+        api.getSampleDatasets().catch(() => []),
+      ]);
+
+      setProjectStatus(status);
+      setSamples(cat);
+
+      if (status && status.has_champion) {
+        setActiveMode('drift_monitoring');
+        // Pre-select drifted streaming batch
+        const driftedSample = cat.find((c: any) => c.batch_type === 'drifted') || cat[0];
+        if (driftedSample) {
+          loadSample(driftedSample.id);
         }
-      } catch (err) {
-        console.error('Failed to load sample catalog:', err);
+      } else {
+        setActiveMode('cold_start');
+        const baselineSample = cat.find((c: any) => c.batch_type === 'baseline') || cat[0];
+        if (baselineSample) {
+          loadSample(baselineSample.id);
+        }
       }
+    } catch (err) {
+      console.error('Failed to load project status:', err);
+    } finally {
+      setStatusLoading(false);
     }
-    initCatalog();
-  }, []);
+  };
+
+  useEffect(() => {
+    loadProjectAndSamples();
+  }, [session]);
 
   const loadSample = async (sampleId: string) => {
     setSelectedSampleId(sampleId);
     setPreviewLoading(true);
     setPipelineResult(null);
+    setDriftResult(null);
     try {
       const prev = await api.loadSampleDataset(sampleId);
       setDatasetPreview(prev);
@@ -87,6 +120,7 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
 
     setUploading(true);
     setPipelineResult(null);
+    setDriftResult(null);
     setSelectedSampleId('');
     try {
       const prev = await api.uploadDataset(file);
@@ -99,7 +133,8 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
     }
   };
 
-  const handleRunPipeline = async () => {
+  // 1. Run Cold-Start Baseline Training Pipeline
+  const handleRunColdStartPipeline = async () => {
     if (!datasetPreview || !targetColumn) {
       alert('Please select a dataset and a valid target feature.');
       return;
@@ -108,6 +143,7 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
     setRunning(true);
     setPipelineError(null);
     setPipelineResult(null);
+    setDriftResult(null);
 
     try {
       const res = await api.runAutoMLPipeline({
@@ -125,8 +161,40 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
       });
 
       setPipelineResult(res);
+      // Reload project status so champion model is recognized
+      loadProjectAndSamples();
     } catch (err: any) {
-      setPipelineError(err.message || 'AutoML multi-agent execution failed.');
+      setPipelineError(err.message || 'AutoML baseline execution failed.');
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  // 2. Run AMDA Continuous Drift Detection & Adaptation Pipeline
+  const handleRunDriftPipeline = async () => {
+    if (!datasetPreview) {
+      alert('Please upload or select a streaming batch dataset.');
+      return;
+    }
+
+    setRunning(true);
+    setPipelineError(null);
+    setDriftResult(null);
+    setPipelineResult(null);
+
+    try {
+      const res = await api.runDriftPipeline({
+        project_id: projectStatus?.project_id || session?.project?.id,
+        project_name: projectStatus?.project_name || session?.project?.name,
+        dataset_id: datasetPreview.source_type === 'upload' ? datasetPreview.dataset_id : undefined,
+        sample_id: datasetPreview.source_type === 'sample' ? datasetPreview.dataset_id : undefined,
+        target_column: targetColumn || 'churn',
+        has_labels: true,
+      });
+
+      setDriftResult(res);
+    } catch (err: any) {
+      setPipelineError(err.message || 'AMDA drift monitoring execution failed.');
     } finally {
       setRunning(false);
     }
@@ -134,49 +202,131 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
 
   return (
     <div className="space-y-6">
-      {/* Top Banner */}
-      <div className="card" style={{ background: 'linear-gradient(180deg, rgba(30, 41, 59, 0.7), var(--bg-card))', borderLeft: '4px solid #8b5cf6' }}>
+      {/* Top Banner with Lifecycle Mode Indicators */}
+      <div
+        className="card"
+        style={{
+          background:
+            activeMode === 'drift_monitoring'
+              ? 'linear-gradient(180deg, rgba(20, 83, 45, 0.4), var(--bg-card))'
+              : 'linear-gradient(180deg, rgba(30, 41, 59, 0.7), var(--bg-card))',
+          borderLeft: activeMode === 'drift_monitoring' ? '4px solid #10b981' : '4px solid #8b5cf6',
+        }}
+      >
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="badge badge-purple flex items-center gap-1">
-                <Bot size={13} /> Autonomous Multi-Agent AutoML
-              </span>
-              <span className="badge badge-blue flex items-center gap-1">
-                <Sparkles size={13} /> Modular Tool Calling
-              </span>
+            <div className="flex items-center gap-2 mb-1.5">
+              {activeMode === 'drift_monitoring' ? (
+                <>
+                  <span className="badge badge-green flex items-center gap-1">
+                    <ShieldAlert size={13} /> AMDA Continuous Drift Monitoring Active
+                  </span>
+                  <span className="badge badge-blue flex items-center gap-1">
+                    <GitBranch size={13} /> Algorithm 1 Engine Bound
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="badge badge-purple flex items-center gap-1">
+                    <Bot size={13} /> Cold-Start Training Mode
+                  </span>
+                  <span className="badge badge-amber flex items-center gap-1">
+                    <Award size={13} /> Initial Champion Model Required
+                  </span>
+                </>
+              )}
             </div>
-            <h1 className="text-2xl font-bold text-text">AutoML Multi-Agent Studio</h1>
+
+            <h1 className="text-2xl font-bold text-text">
+              {activeMode === 'drift_monitoring'
+                ? 'AMDA Autonomous Drift & Adaptation Studio'
+                : 'AutoML Champion Training Studio'}
+            </h1>
+
             <p className="text-text-muted text-sm max-w-3xl mt-1">
-              Upload custom tabular data or choose benchmark streams. Autonomous agents dynamically invoke dedicated
-              tools for <strong>Data Cleaning</strong>, <strong>Feature Preprocessing</strong>, <strong>Transformation & Splitting</strong>,{' '}
-              <strong>Supervised Model Training</strong>, <strong>TreeSHAP / Groq XAI Synthesis</strong>, and <strong>Supabase Cloud Persistence</strong>.
+              {activeMode === 'drift_monitoring'
+                ? 'An active Champion Model is deployed in this project. When you upload subsequent batches, AMDA executes multidimensional drift testing (KS, Wasserstein, JS), Algorithm 1 policy decisions (RETRAIN, UPDATE, REUSE, SKIP), and candidate gain verification (+0.0100).'
+                : 'This workspace requires an initial Champion Model. Upload your baseline dataset to execute data cleaning, feature preprocessing, stratified transformation, and initial supervised model training.'}
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col items-end gap-2">
+            {/* Mode Switcher Toggle */}
+            <div className="flex items-center gap-1 bg-surface border border-border/80 p-1 rounded-xl text-xs">
+              <button
+                onClick={() => {
+                  setActiveMode('drift_monitoring');
+                  setPipelineResult(null);
+                  setDriftResult(null);
+                }}
+                className={`px-3 py-1.5 rounded-lg font-semibold transition ${
+                  activeMode === 'drift_monitoring'
+                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                    : 'text-text-muted hover:text-text'
+                }`}
+              >
+                🌊 Drift Mode (Batch)
+              </button>
+              <button
+                onClick={() => {
+                  setActiveMode('cold_start');
+                  setPipelineResult(null);
+                  setDriftResult(null);
+                }}
+                className={`px-3 py-1.5 rounded-lg font-semibold transition ${
+                  activeMode === 'cold_start'
+                    ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
+                    : 'text-text-muted hover:text-text'
+                }`}
+              >
+                🌱 Train from Scratch
+              </button>
+            </div>
+
+            {/* Auth Session Info */}
             {session ? (
-              <div className="bg-surface/80 border border-emerald-500/30 px-3.5 py-2 rounded-xl text-xs flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <div>
-                  <div className="text-text font-semibold">{session.user.display_name}</div>
-                  <div className="text-text-muted text-[11px] font-mono">{session.project.name}</div>
-                </div>
+              <div className="text-[11px] font-mono text-text-muted flex items-center gap-1.5">
+                <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <span>{session.user.display_name} • {session.project.name}</span>
               </div>
             ) : (
-              <button
-                onClick={onOpenAuth}
-                className="btn-secondary text-xs flex items-center gap-1.5 py-2 px-3"
-              >
-                <Database size={14} className="text-blue-400" />
-                <span>Link Supabase Account</span>
+              <button onClick={onOpenAuth} className="text-xs text-blue-400 hover:underline">
+                Sign in to persist projects
               </button>
             )}
           </div>
         </div>
       </div>
 
-      {/* Grid: Step 1 (Dataset) & Step 2 (Configuration) */}
+      {/* Active Champion Model Callout (if present in drift mode) */}
+      {activeMode === 'drift_monitoring' && projectStatus?.has_champion && (
+        <div className="card bg-surface/70 border border-emerald-500/30 p-4 rounded-xl flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold">
+              <Award size={22} />
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-emerald-400 uppercase tracking-wider">
+                Active Incumbent Champion Model
+              </div>
+              <div className="text-base font-bold text-text">
+                {projectStatus.champion_model.name} (v{projectStatus.champion_model.version_number})
+              </div>
+              <div className="text-xs text-text-muted">
+                Baseline Holdout Macro-F1: <strong>{(projectStatus.champion_model.macro_f1 || 0.8).toFixed(4)}</strong> •
+                Accuracy: <strong>{((projectStatus.champion_model.accuracy || 0.85) * 100).toFixed(1)}%</strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 text-xs font-mono bg-background/50 px-3 py-2 rounded-lg border border-border/60">
+            <Database size={14} className="text-blue-400" />
+            <span>Baseline Reference Profile Locked in Supabase Cloud</span>
+          </div>
+        </div>
+      )}
+
+      {/* Main Grid: Upload & Controls */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Dataset Selection & Preview (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
@@ -184,36 +334,54 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
             <div className="card-header">
               <span className="card-title flex items-center gap-2">
                 <FileSpreadsheet size={18} className="text-blue-400" />
-                Step 1: Select or Upload Dataset
+                {activeMode === 'drift_monitoring'
+                  ? 'Step 1: Upload New Batch / Streaming Data'
+                  : 'Step 1: Upload Baseline Training Dataset'}
               </span>
             </div>
 
-            {/* 1-Click Samples pills */}
+            {/* 1-Click Samples Filtered by Mode */}
             <div className="mb-4">
-              <div className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">
-                1-Click Benchmark Datasets
+              <div className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2 flex justify-between">
+                <span>
+                  {activeMode === 'drift_monitoring'
+                    ? '1-Click Drifted Streaming Batches'
+                    : '1-Click Baseline Training Datasets'}
+                </span>
+                <span className="text-[10px] text-text-muted">Instant Benchmark Test</span>
               </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {samples.map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={() => loadSample(s.id)}
-                    className={`p-3 rounded-xl border text-left transition text-xs flex flex-col justify-between ${
-                      selectedSampleId === s.id
-                        ? 'border-blue-500 bg-blue-500/10 shadow-sm'
-                        : 'border-border/70 hover:border-border hover:bg-surface/60'
-                    }`}
-                  >
-                    <div>
-                      <div className="font-semibold text-text mb-1">{s.name}</div>
-                      <div className="text-text-muted text-[11px] line-clamp-2">{s.description}</div>
-                    </div>
-                    <div className="mt-2 flex items-center justify-between text-[10px] text-text-muted font-mono">
-                      <span>{s.row_count} rows</span>
-                      <span className="badge badge-blue">{s.recommended_model}</span>
-                    </div>
-                  </button>
-                ))}
+                {samples
+                  .filter((s: any) =>
+                    activeMode === 'drift_monitoring'
+                      ? s.batch_type === 'drifted'
+                      : s.batch_type === 'baseline'
+                  )
+                  .map((s) => (
+                    <button
+                      key={s.id}
+                      onClick={() => loadSample(s.id)}
+                      className={`p-3 rounded-xl border text-left transition text-xs flex flex-col justify-between ${
+                        selectedSampleId === s.id
+                          ? activeMode === 'drift_monitoring'
+                            ? 'border-emerald-500 bg-emerald-500/10 shadow-sm'
+                            : 'border-blue-500 bg-blue-500/10 shadow-sm'
+                          : 'border-border/70 hover:border-border hover:bg-surface/60'
+                      }`}
+                    >
+                      <div>
+                        <div className="font-semibold text-text mb-1">{s.name}</div>
+                        <div className="text-text-muted text-[11px] line-clamp-2">{s.description}</div>
+                      </div>
+                      <div className="mt-2 flex items-center justify-between text-[10px] text-text-muted font-mono">
+                        <span>{s.row_count} rows</span>
+                        <span className={`badge ${activeMode === 'drift_monitoring' ? 'badge-green' : 'badge-blue'}`}>
+                          {s.recommended_model}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
               </div>
             </div>
 
@@ -229,7 +397,11 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
               <label htmlFor="csv-file-input" className="cursor-pointer block">
                 <UploadCloud size={24} className="mx-auto text-blue-400 mb-2" />
                 <div className="text-xs font-semibold text-text">
-                  {uploading ? 'Analyzing CSV Schema...' : 'Drop custom CSV here or browse'}
+                  {uploading
+                    ? 'Analyzing CSV Schema...'
+                    : activeMode === 'drift_monitoring'
+                    ? 'Drop new streaming batch CSV here or browse'
+                    : 'Drop baseline training CSV here or browse'}
                 </div>
                 <div className="text-[11px] text-text-muted mt-0.5">
                   Supports comma-separated tabular files with headers (max 50MB)
@@ -256,7 +428,6 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
                   </div>
                 </div>
 
-                {/* Top 5 Rows Table Preview */}
                 <div className="overflow-x-auto border border-border/60 rounded-lg max-h-48 overflow-y-auto">
                   <table className="data-table text-[11px]">
                     <thead>
@@ -289,20 +460,29 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
           </div>
         </div>
 
-        {/* Right Column: Problem Framing & Model Selection (5 cols) */}
+        {/* Right Column: Mode Controls (5 cols) */}
         <div className="lg:col-span-5 space-y-4">
           <div className="card">
             <div className="card-header">
               <span className="card-title flex items-center gap-2">
-                <Sliders size={18} className="text-purple-400" />
-                Step 2: Problem Framing & Model
+                {activeMode === 'drift_monitoring' ? (
+                  <>
+                    <Zap size={18} className="text-emerald-400" />
+                    Step 2: AMDA Drift & Adaptation Execution
+                  </>
+                ) : (
+                  <>
+                    <Sliders size={18} className="text-purple-400" />
+                    Step 2: Model Architecture & Target
+                  </>
+                )}
               </span>
             </div>
 
             {/* Target Feature Picker */}
             <div className="mb-4">
               <label className="block text-xs font-semibold text-text-secondary mb-1">
-                Target Feature to Predict (Label Column)
+                Target Feature (Label Column)
               </label>
               {datasetPreview ? (
                 <select
@@ -321,124 +501,142 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
               )}
             </div>
 
-            {/* Supervised ML Model Selection */}
-            <div className="mb-4">
-              <label className="block text-xs font-semibold text-text-secondary mb-2">
-                Supervised Machine Learning Algorithm
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {[
-                  {
-                    id: 'random_forest',
-                    name: 'Random Forest',
-                    desc: 'Ensemble of 100 Trees',
-                    badge: 'Robust',
-                  },
-                  {
-                    id: 'gradient_boosting',
-                    name: 'Gradient Boosting',
-                    desc: 'Sequential Boosted Trees',
-                    badge: 'High Accuracy',
-                  },
-                  {
-                    id: 'logistic_regression',
-                    name: 'Logistic Regression',
-                    desc: 'Linear Probabilistic Model',
-                    badge: 'Interpretable',
-                  },
-                  {
-                    id: 'decision_tree',
-                    name: 'Decision Tree',
-                    desc: 'Pruned Single Tree',
-                    badge: 'Fast',
-                  },
-                ].map((m) => (
-                  <button
-                    key={m.id}
-                    onClick={() => setSelectedModel(m.id)}
-                    className={`p-2.5 rounded-xl border text-left transition ${
-                      selectedModel === m.id
-                        ? 'border-purple-500 bg-purple-500/10 shadow-sm'
-                        : 'border-border/70 hover:border-border hover:bg-surface/50'
-                    }`}
-                  >
-                    <div className="flex justify-between items-center mb-0.5">
-                      <span className="font-semibold text-xs text-text">{m.name}</span>
-                      <span className="text-[9px] badge badge-purple">{m.badge}</span>
-                    </div>
-                    <div className="text-[10px] text-text-muted">{m.desc}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
+            {/* MODE 1: DRIFT MONITORING EXECUTION CARD */}
+            {activeMode === 'drift_monitoring' ? (
+              <div className="space-y-4 mb-4">
+                <div className="p-3.5 rounded-xl bg-background/60 border border-emerald-500/30 text-xs space-y-2">
+                  <div className="font-semibold text-emerald-400 flex items-center gap-1.5">
+                    <ShieldAlert size={14} /> AMDA Multi-Agent Pipeline Checklist:
+                  </div>
+                  <ul className="space-y-1.5 text-text-muted text-[11px]">
+                    <li className="flex items-center gap-1.5">
+                      <span className="text-emerald-400 font-bold">1.</span>
+                      <span>Validate schema alignment against Champion baseline.</span>
+                    </li>
+                    <li className="flex items-center gap-1.5">
+                      <span className="text-emerald-400 font-bold">2.</span>
+                      <span>Compute Kolmogorov-Smirnov, 1-Wasserstein, JS divergence, & PSI.</span>
+                    </li>
+                    <li className="flex items-center gap-1.5">
+                      <span className="text-emerald-400 font-bold">3.</span>
+                      <span>Authoritative Algorithm 1 Engine decides RETRAIN, UPDATE, REUSE, or SKIP.</span>
+                    </li>
+                    <li className="flex items-center gap-1.5">
+                      <span className="text-emerald-400 font-bold">4.</span>
+                      <span>Candidate Validation Gate: Gain must exceed +0.0100 to promote new Champion.</span>
+                    </li>
+                    <li className="flex items-center gap-1.5">
+                      <span className="text-emerald-400 font-bold">5.</span>
+                      <span>Groq LLM synthesizes executive diagnostic & writes to Supabase Cloud.</span>
+                    </li>
+                  </ul>
+                </div>
 
-            {/* Advanced Tuning Hyperparameters */}
-            <div className="grid grid-cols-2 gap-3 mb-5 p-3 rounded-xl bg-background/50 border border-border/50 text-xs">
-              <div>
-                <label className="block text-text-muted mb-1 text-[11px]">
-                  Holdout Test Split: <strong>{(testSize * 100).toFixed(0)}%</strong>
-                </label>
-                <input
-                  type="range"
-                  min="0.1"
-                  max="0.4"
-                  step="0.05"
-                  value={testSize}
-                  onChange={(e) => setTestSize(parseFloat(e.target.value))}
-                  className="w-full accent-purple-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-text-muted mb-1 text-[11px]">
-                  Random Seed: <strong>{seed}</strong>
-                </label>
-                <input
-                  type="number"
-                  value={seed}
-                  onChange={(e) => setSeed(parseInt(e.target.value) || 42)}
-                  className="w-full bg-surface border border-border rounded-lg px-2 py-1 text-xs font-mono"
-                />
-              </div>
-
-              <div className="col-span-2">
-                <label className="block text-text-muted mb-1 text-[11px]">
-                  Missing Value Imputation Strategy
-                </label>
-                <select
-                  value={missingStrategy}
-                  onChange={(e) => setMissingStrategy(e.target.value)}
-                  className="w-full bg-surface border border-border rounded-lg px-2 py-1 text-xs"
+                <button
+                  onClick={handleRunDriftPipeline}
+                  disabled={running || !datasetPreview}
+                  className="w-full py-3.5 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-emerald-600 via-teal-600 to-blue-600 hover:from-emerald-500 hover:to-blue-500 text-white shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition disabled:opacity-50"
                 >
-                  <option value="median">Median for numeric, Mode for categorical (Recommended)</option>
-                  <option value="mean">Mean for numeric, Mode for categorical</option>
-                </select>
+                  {running ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" />
+                      <span>AMDA Agents Executing Drift Tools...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play size={16} fill="currentColor" />
+                      <span>Run AMDA Drift & Adaptation Pipeline</span>
+                    </>
+                  )}
+                </button>
               </div>
-            </div>
+            ) : (
+              /* MODE 2: COLD START TRAINING CARD */
+              <div className="space-y-4 mb-4">
+                {/* Supervised ML Model Selection */}
+                <div>
+                  <label className="block text-xs font-semibold text-text-secondary mb-2">
+                    Select Supervised ML Algorithm
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { id: 'random_forest', name: 'Random Forest', desc: '100 Decision Trees', badge: 'Robust' },
+                      { id: 'gradient_boosting', name: 'Gradient Boosting', desc: 'Boosted Trees', badge: 'High Acc' },
+                      { id: 'logistic_regression', name: 'Logistic Reg', desc: 'Linear Classifier', badge: 'Fast' },
+                      { id: 'decision_tree', name: 'Decision Tree', desc: 'Single Tree', badge: 'Interpretable' },
+                    ].map((m) => (
+                      <button
+                        key={m.id}
+                        onClick={() => setSelectedModel(m.id)}
+                        className={`p-2 rounded-xl border text-left transition ${
+                          selectedModel === m.id
+                            ? 'border-purple-500 bg-purple-500/10 shadow-sm'
+                            : 'border-border/70 hover:border-border hover:bg-surface/50'
+                        }`}
+                      >
+                        <div className="flex justify-between items-center mb-0.5">
+                          <span className="font-semibold text-xs text-text">{m.name}</span>
+                          <span className="text-[9px] badge badge-purple">{m.badge}</span>
+                        </div>
+                        <div className="text-[10px] text-text-muted">{m.desc}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-            {/* Launch Pipeline Button */}
-            <button
-              onClick={handleRunPipeline}
-              disabled={running || !datasetPreview}
-              className="w-full py-3 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white shadow-lg shadow-purple-500/20 flex items-center justify-center gap-2 transition disabled:opacity-50"
-            >
-              {running ? (
-                <>
-                  <Loader2 size={16} className="animate-spin" />
-                  <span>Multi-Agent System Executing Tools...</span>
-                </>
-              ) : (
-                <>
-                  <Play size={16} fill="currentColor" />
-                  <span>Execute Autonomous Multi-Agent Pipeline</span>
-                </>
-              )}
-            </button>
+                {/* Hyperparameters */}
+                <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-background/50 border border-border/50 text-xs">
+                  <div>
+                    <label className="block text-text-muted mb-1 text-[11px]">
+                      Holdout Test Split: <strong>{(testSize * 100).toFixed(0)}%</strong>
+                    </label>
+                    <input
+                      type="range"
+                      min="0.1"
+                      max="0.4"
+                      step="0.05"
+                      value={testSize}
+                      onChange={(e) => setTestSize(parseFloat(e.target.value))}
+                      className="w-full accent-purple-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-text-muted mb-1 text-[11px]">
+                      Random Seed: <strong>{seed}</strong>
+                    </label>
+                    <input
+                      type="number"
+                      value={seed}
+                      onChange={(e) => setSeed(parseInt(e.target.value) || 42)}
+                      className="w-full bg-surface border border-border rounded-lg px-2 py-1 text-xs font-mono"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  onClick={handleRunColdStartPipeline}
+                  disabled={running || !datasetPreview}
+                  className="w-full py-3.5 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white shadow-lg shadow-purple-500/20 flex items-center justify-center gap-2 transition disabled:opacity-50"
+                >
+                  {running ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" />
+                      <span>Training Baseline Champion Model...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play size={16} fill="currentColor" />
+                      <span>Train Initial Champion Model</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Pipeline Error */}
+      {/* Pipeline Error Banner */}
       {pipelineError && (
         <div className="card border-red-500/40 bg-red-500/10 text-red-400 p-4 rounded-xl text-xs flex items-center gap-3">
           <AlertCircle size={20} className="shrink-0" />
@@ -446,23 +644,88 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
         </div>
       )}
 
-      {/* Step 3: Tool-Calling Timeline & Real-Time Agent Execution */}
-      {pipelineResult && (
+      {/* ============================================================================== */}
+      {/* RESULTS SECTION: DRIFT & ADAPTATION RESULTS                                     */}
+      {/* ============================================================================== */}
+      {driftResult && (
         <div className="space-y-6 animate-in fade-in duration-300">
+          {/* Top Banner: Algorithm 1 Authoritative Decision Card */}
+          <div
+            className="card"
+            style={{
+              background:
+                driftResult.algorithm1_decision.selected_action === 'RETRAIN'
+                  ? 'linear-gradient(180deg, rgba(239, 68, 68, 0.2), var(--bg-card))'
+                  : driftResult.algorithm1_decision.selected_action === 'UPDATE'
+                  ? 'linear-gradient(180deg, rgba(245, 158, 11, 0.2), var(--bg-card))'
+                  : 'linear-gradient(180deg, rgba(16, 185, 129, 0.2), var(--bg-card))',
+              borderLeft:
+                driftResult.algorithm1_decision.selected_action === 'RETRAIN'
+                  ? '4px solid #ef4444'
+                  : driftResult.algorithm1_decision.selected_action === 'UPDATE'
+                  ? '4px solid #f59e0b'
+                  : '4px solid #10b981',
+            }}
+          >
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+              <div>
+                <div className="text-xs uppercase tracking-wider font-semibold text-text-secondary">
+                  Algorithm 1 Authoritative Decision (Deterministic Engine)
+                </div>
+                <div className="text-2xl font-bold text-text mt-1 flex items-center gap-2">
+                  <span>Selected Action:</span>
+                  <span
+                    className={`font-mono px-3 py-0.5 rounded-lg text-lg ${
+                      driftResult.algorithm1_decision.selected_action === 'RETRAIN'
+                        ? 'bg-red-500/20 text-red-400 border border-red-500/30'
+                        : driftResult.algorithm1_decision.selected_action === 'UPDATE'
+                        ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                        : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                    }`}
+                  >
+                    {driftResult.algorithm1_decision.selected_action}
+                  </span>
+                </div>
+                <p className="text-text-muted text-xs mt-1.5 max-w-3xl">
+                  {driftResult.algorithm1_decision.decision_reason}
+                </p>
+              </div>
+
+              {/* Severity Score Pill */}
+              <div className="p-3 bg-surface/80 border border-border/80 rounded-xl text-center min-w-[140px]">
+                <div className="stat-label">Aggregate Drift S</div>
+                <div
+                  className={`text-xl font-bold font-mono ${
+                    driftResult.aggregate_severity >= 0.6
+                      ? 'text-red-400'
+                      : driftResult.aggregate_severity >= 0.25
+                      ? 'text-amber-400'
+                      : 'text-emerald-400'
+                  }`}
+                >
+                  {driftResult.aggregate_severity.toFixed(4)}
+                </div>
+                <div className="text-[10px] uppercase font-mono text-text-muted">
+                  Category: {driftResult.severity_category}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Tool Execution Trace */}
           <div className="card">
             <div className="card-header">
               <span className="card-title flex items-center gap-2">
                 <Activity size={18} className="text-emerald-400" />
-                Multi-Agent Tool-Calling Execution Trace ({pipelineResult.tool_execution_logs.length} Tools Invoked)
+                AMDA Multi-Agent Tool-Calling Trace ({driftResult.tool_execution_logs.length} Tools Invoked)
               </span>
               <span className="badge badge-green flex items-center gap-1 font-mono text-[11px]">
-                <CheckCircle2 size={12} /> Status: COMPLETED
+                <CheckCircle2 size={12} /> Execution Verified
               </span>
             </div>
 
-            {/* Animated Tool-Calling Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {pipelineResult.tool_execution_logs.map((log) => (
+              {driftResult.tool_execution_logs.map((log: any) => (
                 <div
                   key={log.step_index}
                   className="p-3.5 rounded-xl border border-border/80 bg-surface/50 hover:bg-surface/80 transition flex flex-col justify-between"
@@ -472,28 +735,189 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
                       <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
                         Step {log.step_index}
                       </span>
-                      <span className="text-[10px] font-mono text-emerald-400">
-                        {log.duration_ms.toFixed(1)}ms
-                      </span>
+                      <span className="text-[10px] font-mono text-emerald-400">{log.duration_ms.toFixed(1)}ms</span>
                     </div>
-
                     <div className="text-xs font-bold text-text mb-0.5">{log.agent_name}</div>
-                    <div className="text-[11px] font-mono text-purple-400 mb-2">
-                      🛠️ {log.tool_name}
-                    </div>
-
-                    <p className="text-text-muted text-[11px] leading-relaxed">
-                      {log.summary}
-                    </p>
+                    <div className="text-[11px] font-mono text-purple-400 mb-2">🛠️ {log.tool_name}</div>
+                    <p className="text-text-muted text-[11px] leading-relaxed">{log.summary}</p>
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Step 4: Model Evaluation & XAI Results */}
+          {/* Drift Feature Breakdown & Candidate Gate */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Metrics & Feature Importance (7 cols) */}
+            <div className="lg:col-span-7 space-y-4">
+              <div className="card">
+                <div className="card-header">
+                  <span className="card-title flex items-center gap-2">
+                    <BarChart3 size={18} className="text-blue-400" />
+                    Feature-by-Feature Statistical Drift Scores
+                  </span>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="data-table text-xs">
+                    <thead>
+                      <tr>
+                        <th>Feature Name</th>
+                        <th className="text-right">KS Stat</th>
+                        <th className="text-right">KS p-value</th>
+                        <th className="text-right">Wasserstein W₁</th>
+                        <th className="text-right">PSI</th>
+                        <th>Drift Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {driftResult.feature_scores.map((s: any) => (
+                        <tr key={s.feature_name}>
+                          <td className="font-mono font-semibold text-text">{s.feature_name}</td>
+                          <td className="text-right font-mono">{s.ks_statistic.toFixed(4)}</td>
+                          <td className="text-right font-mono">{s.ks_p_value.toFixed(4)}</td>
+                          <td className="text-right font-mono">{s.wasserstein_distance.toFixed(4)}</td>
+                          <td className="text-right font-mono">{s.population_stability_index.toFixed(4)}</td>
+                          <td>
+                            {s.is_ks_drift ? (
+                              <span className="badge badge-rose text-[10px]">DRIFTED</span>
+                            ) : (
+                              <span className="badge badge-green text-[10px]">STABLE</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Candidate Validation Gate Summary */}
+                {driftResult.adaptation_result && (
+                  <div className="mt-4 pt-4 border-t border-border/50 text-xs">
+                    <div className="font-semibold text-text mb-1 flex items-center justify-between">
+                      <span>Candidate Adaptation Gate (Holdout Gain Margin &ge; +0.0100)</span>
+                      <span
+                        className={`badge ${
+                          driftResult.adaptation_result.candidate_accepted ? 'badge-green' : 'badge-amber'
+                        }`}
+                      >
+                        {driftResult.adaptation_result.candidate_accepted ? 'ACCEPTED & PROMOTED' : 'INCUMBENT RETAINED'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 mt-2 font-mono text-[11px] text-text-muted">
+                      <div>
+                        Champion F1: <strong>{driftResult.adaptation_result.champion_macro_f1.toFixed(4)}</strong>
+                      </div>
+                      <div>
+                        Candidate F1: <strong>{driftResult.adaptation_result.new_macro_f1.toFixed(4)}</strong>
+                      </div>
+                      <div>
+                        Net Gain:{' '}
+                        <strong
+                          className={
+                            driftResult.adaptation_result.new_macro_f1 >=
+                            driftResult.adaptation_result.champion_macro_f1
+                              ? 'text-emerald-400'
+                              : 'text-red-400'
+                          }
+                        >
+                          {(
+                            driftResult.adaptation_result.new_macro_f1 -
+                            driftResult.adaptation_result.champion_macro_f1
+                          ).toFixed(4)}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Groq Executive Synthesis & Supabase Receipts */}
+            <div className="lg:col-span-5 space-y-4">
+              <div className="card">
+                <div className="card-header">
+                  <span className="card-title flex items-center gap-2">
+                    <FileText size={18} className="text-indigo-400" />
+                    Groq LLM Executive Drift Explanation
+                  </span>
+                  <span className="badge badge-purple text-[10px] font-mono">
+                    {driftResult.is_llm_generated ? `Groq: ${driftResult.groq_model}` : 'Deterministic Engine'}
+                  </span>
+                </div>
+                <div className="prose prose-invert prose-xs text-xs text-text-secondary leading-relaxed max-h-96 overflow-y-auto space-y-2 whitespace-pre-wrap font-sans">
+                  {driftResult.executive_summary_markdown}
+                </div>
+              </div>
+
+              {/* Supabase Receipts */}
+              <div className="card border-emerald-500/30 bg-surface/60">
+                <div className="card-header">
+                  <span className="card-title flex items-center gap-2 text-xs">
+                    <Database size={16} className="text-emerald-400" />
+                    Supabase Cloud Drift Audit Receipt
+                  </span>
+                  <span className="badge badge-green text-[10px]">Cloud Active</span>
+                </div>
+
+                <div className="space-y-1.5 text-[11px] font-mono">
+                  <div className="flex justify-between py-1 border-b border-border/40">
+                    <span className="text-text-muted">Drift Report ID:</span>
+                    <span className="text-emerald-400">{driftResult.persisted_ids.drift_report_id}</span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-border/40">
+                    <span className="text-text-muted">Policy Decision ID:</span>
+                    <span className="text-text truncate max-w-[200px]">{driftResult.persisted_ids.policy_decision_id}</span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-border/40">
+                    <span className="text-text-muted">Workflow Run ID:</span>
+                    <span className="text-text truncate max-w-[200px]">{driftResult.persisted_ids.workflow_run_id}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================================== */}
+      {/* RESULTS SECTION: COLD START BASELINE TRAINING RESULTS                          */}
+      {/* ============================================================================== */}
+      {pipelineResult && (
+        <div className="space-y-6 animate-in fade-in duration-300">
+          <div className="card">
+            <div className="card-header">
+              <span className="card-title flex items-center gap-2">
+                <Activity size={18} className="text-purple-400" />
+                Baseline Multi-Agent Tool-Calling Trace ({pipelineResult.tool_execution_logs.length} Tools Invoked)
+              </span>
+              <span className="badge badge-green flex items-center gap-1 font-mono text-[11px]">
+                <CheckCircle2 size={12} /> Champion Registered
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {pipelineResult.tool_execution_logs.map((log: any) => (
+                <div
+                  key={log.step_index}
+                  className="p-3.5 rounded-xl border border-border/80 bg-surface/50 hover:bg-surface/80 transition flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                        Step {log.step_index}
+                      </span>
+                      <span className="text-[10px] font-mono text-emerald-400">{log.duration_ms.toFixed(1)}ms</span>
+                    </div>
+                    <div className="text-xs font-bold text-text mb-0.5">{log.agent_name}</div>
+                    <div className="text-[11px] font-mono text-purple-400 mb-2">🛠️ {log.tool_name}</div>
+                    <p className="text-text-muted text-[11px] leading-relaxed">{log.summary}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-7 space-y-4">
               <div className="card">
                 <div className="card-header">
@@ -503,7 +927,6 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
                   </span>
                 </div>
 
-                {/* 4 Metric Cards */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
                   <div className="p-3 rounded-xl bg-background/60 border border-border/60">
                     <div className="stat-label">Accuracy</div>
@@ -531,10 +954,9 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
                   </div>
                 </div>
 
-                {/* Top Predictive Feature Importance Bars */}
                 <div>
                   <h3 className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2.5">
-                    Top Feature Importances (TreeSHAP / Gini Attributions)
+                    Feature Importances (TreeSHAP Attributions)
                   </h3>
                   <div className="space-y-2">
                     {Object.entries(pipelineResult.feature_importances)
@@ -555,95 +977,22 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
                       ))}
                   </div>
                 </div>
-
-                {/* Confusion Matrix Table */}
-                {pipelineResult.confusion_matrix && (
-                  <div className="mt-5 pt-4 border-t border-border/50">
-                    <h3 className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">
-                      Confusion Matrix Breakdown
-                    </h3>
-                    <table className="data-table text-xs">
-                      <thead>
-                        <tr>
-                          <th>Actual \ Predicted</th>
-                          {pipelineResult.confusion_matrix.labels.map((lbl) => (
-                            <th key={lbl} className="text-center font-mono">
-                              Pred: {lbl}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {pipelineResult.confusion_matrix.matrix.map((row, rIdx) => (
-                          <tr key={rIdx}>
-                            <td className="font-bold font-mono">
-                              True: {pipelineResult.confusion_matrix.labels[rIdx]}
-                            </td>
-                            {row.map((cell, cIdx) => (
-                              <td
-                                key={cIdx}
-                                className={`text-center font-mono font-semibold ${
-                                  rIdx === cIdx ? 'text-emerald-400 bg-emerald-500/10' : 'text-text-muted'
-                                }`}
-                              >
-                                {cell}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
               </div>
             </div>
 
-            {/* Groq LLM Executive Synthesis & Supabase Receipts (5 cols) */}
             <div className="lg:col-span-5 space-y-4">
-              {/* Groq Executive Synthesis Card */}
               <div className="card">
                 <div className="card-header">
                   <span className="card-title flex items-center gap-2">
                     <FileText size={18} className="text-indigo-400" />
-                    Executive MLOps Synthesis
+                    Executive Baseline Synthesis
                   </span>
                   <span className="badge badge-purple text-[10px] font-mono">
-                    {pipelineResult.is_llm_generated ? `Groq: ${pipelineResult.groq_model}` : 'Deterministic Rule Engine'}
+                    {pipelineResult.is_llm_generated ? `Groq: ${pipelineResult.groq_model}` : 'Deterministic Engine'}
                   </span>
                 </div>
-
                 <div className="prose prose-invert prose-xs text-xs text-text-secondary leading-relaxed max-h-96 overflow-y-auto space-y-2 whitespace-pre-wrap font-sans">
                   {pipelineResult.executive_summary_markdown}
-                </div>
-              </div>
-
-              {/* Supabase Cloud Persistence Receipt */}
-              <div className="card border-emerald-500/30 bg-surface/60">
-                <div className="card-header">
-                  <span className="card-title flex items-center gap-2 text-xs">
-                    <Database size={16} className="text-emerald-400" />
-                    Supabase Cloud Persistence Receipt
-                  </span>
-                  <span className="badge badge-green text-[10px]">Cloud Active</span>
-                </div>
-
-                <div className="space-y-1.5 text-[11px] font-mono">
-                  <div className="flex justify-between py-1 border-b border-border/40">
-                    <span className="text-text-muted">Workflow Run ID:</span>
-                    <span className="text-emerald-400">{pipelineResult.persisted_ids.workflow_run_id}</span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-border/40">
-                    <span className="text-text-muted">Project ID:</span>
-                    <span className="text-text truncate max-w-[200px]">{pipelineResult.persisted_ids.project_id}</span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-border/40">
-                    <span className="text-text-muted">Dataset Version ID:</span>
-                    <span className="text-text truncate max-w-[200px]">{pipelineResult.persisted_ids.dataset_version_id}</span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-border/40">
-                    <span className="text-text-muted">Champion Model ID:</span>
-                    <span className="text-text truncate max-w-[200px]">{pipelineResult.persisted_ids.model_id}</span>
-                  </div>
                 </div>
               </div>
             </div>

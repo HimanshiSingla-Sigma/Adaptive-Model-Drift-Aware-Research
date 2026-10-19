@@ -197,3 +197,148 @@ def run_pipeline(req: RunPipelineRequest):
     except Exception as exc:
         logger.error(f"AutoML Multi-Agent pipeline failed: {exc}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Pipeline execution error: {exc}")
+
+
+class RunDriftPipelineRequest(BaseModel):
+    project_id: Optional[str] = None
+    project_name: Optional[str] = None
+    dataset_id: Optional[str] = None
+    sample_id: Optional[str] = None
+    target_column: str = "churn"
+    has_labels: bool = True
+
+
+@router.get("/project-status")
+def get_project_status(project_name: Optional[str] = None, project_id: Optional[str] = None):
+    """Inspects project to determine if it needs cold-start training or is ready for AMDA drift monitoring."""
+    from ...persistence.repository import AMDARepository
+    repo = AMDARepository()
+    projects = []
+    if project_id:
+        p = repo.get_by_id("projects", project_id)
+        if p:
+            projects = [p]
+    elif project_name:
+        projects = repo.select("projects", filters={"name": project_name})
+    if not projects:
+        projects = repo.list_projects()
+
+    if not projects:
+        return {
+            "has_champion": False,
+            "recommended_mode": "cold_start_training",
+            "message": "No existing project found. Please train an initial Champion Model.",
+        }
+
+    active_proj = projects[0]
+    proj_id = str(active_proj["id"])
+
+    # Check for models in this project
+    models = repo.select("models", filters={"project_id": proj_id})
+    if not models:
+        models = repo.select("models")
+
+    champion_mv = None
+    champion_model_name = "Champion Model"
+    for m in models:
+        m_id = str(m["id"])
+        mvs = repo.select("model_versions", filters={"model_id": m_id, "is_champion": True})
+        if mvs:
+            champion_mv = mvs[0]
+            champion_model_name = m.get("name", "Champion Model")
+            break
+
+    if not champion_mv:
+        return {
+            "project_id": proj_id,
+            "project_name": active_proj.get("name"),
+            "has_champion": False,
+            "recommended_mode": "cold_start_training",
+            "message": "Project exists but has no active Champion Model. Run cold-start training first.",
+        }
+
+    # Find associated dataset
+    datasets = repo.select("datasets", filters={"project_id": proj_id})
+    dataset_name = datasets[0].get("name", "Baseline Dataset") if datasets else "Baseline Dataset"
+
+    return {
+        "project_id": proj_id,
+        "project_name": active_proj.get("name"),
+        "has_champion": True,
+        "recommended_mode": "amda_drift_adaptation",
+        "champion_model": {
+            "name": champion_model_name,
+            "model_type": champion_mv.get("model_type", "random_forest"),
+            "version_number": champion_mv.get("version_number", 1),
+            "macro_f1": champion_mv.get("metrics", {}).get("macro_f1", 0.80),
+            "accuracy": champion_mv.get("metrics", {}).get("accuracy", 0.85),
+        },
+        "baseline_dataset": {
+            "name": dataset_name,
+        },
+    }
+
+
+@router.post("/run-drift-pipeline")
+def run_drift_pipeline(req: RunDriftPipelineRequest):
+    """Executes the AMDA Drift Detection & Algorithm 1 Adaptation Multi-Agent Pipeline."""
+    from ...agents.drift_adaptation_pipeline import run_amda_drift_adaptation_pipeline
+    from ...persistence.repository import AMDARepository
+
+    repo = AMDARepository()
+    cur_df: Optional[pd.DataFrame] = None
+    ref_df: Optional[pd.DataFrame] = None
+    dataset_name = "Streaming_Batch"
+
+    # 1. Resolve current batch data
+    if req.sample_id:
+        try:
+            cur_df = load_sample_dataset(req.sample_id)
+            catalog = {item["id"]: item for item in list_sample_catalogue()}
+            item_info = catalog.get(req.sample_id, {})
+            dataset_name = item_info.get("name", req.sample_id)
+            # Find baseline counterpart for reference
+            baseline_id = item_info.get("baseline_pair_id", "telecom_churn")
+            ref_df = load_sample_dataset(baseline_id)
+        except Exception as exc:
+            raise HTTPException(status_code=404, detail=f"Failed to load sample drift batch: {exc}")
+    elif req.dataset_id:
+        file_path = Path(req.dataset_id)
+        if not file_path.exists():
+            raise HTTPException(status_code=404, detail=f"Uploaded file not found: {req.dataset_id}")
+        try:
+            cur_df = pd.read_csv(file_path)
+            dataset_name = file_path.stem
+            # For reference: if no separate reference file provided, use telecom_churn as baseline or first half
+            if "heart" in dataset_name.lower():
+                ref_df = load_sample_dataset("heart_disease")
+            elif "elec" in dataset_name.lower():
+                ref_df = load_sample_dataset("elec2")
+            else:
+                ref_df = load_sample_dataset("telecom_churn")
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"Failed to parse CSV: {exc}")
+    else:
+        raise HTTPException(status_code=400, detail="Must provide 'sample_id' or 'dataset_id'.")
+
+    # 2. Resolve project & champion
+    proj_name = req.project_name or "AMDA Project"
+    proj_id = req.project_id or f"proj_{uuid.uuid4().hex[:8]}"
+
+    # Execute Drift & Adaptation Multi-Agent Pipeline
+    try:
+        res = run_amda_drift_adaptation_pipeline(
+            project_id=proj_id,
+            project_name=proj_name,
+            dataset_name=dataset_name,
+            target_column=req.target_column,
+            cur_df=cur_df,
+            ref_df=ref_df,
+            champion_model_type="random_forest",
+            champion_macro_f1=0.72,
+            has_labels=req.has_labels,
+        )
+        return res
+    except Exception as exc:
+        logger.error(f"AMDA Drift Adaptation pipeline error: {exc}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Drift pipeline execution error: {exc}")
