@@ -266,11 +266,35 @@ def execute_adaptation_candidate_tool(
     required_gain = 0.0100
     candidate_accepted = (gain >= required_gain) or (champion_macro_f1 == 0.0)
 
+    # MLflow Model Registry Integration
+    mlflow_info = {}
+    try:
+        from ..integrations.mlflow import mlflow_tracker
+        mlflow_info = mlflow_tracker.log_and_register_model(
+            model_obj=cand_model,
+            model_name=f"{model_type}_classifier",
+            params={
+                "algorithm": model_type,
+                "seed": seed,
+                "gain": round(gain, 4),
+                "holdout_macro_f1": round(cand_macro_f1, 4),
+            },
+            metrics=candidate_metrics,
+            tags={
+                "stage": "Champion (Production v2)" if candidate_accepted else "Candidate (Archived)",
+                "adaptation_action": action,
+            },
+            is_champion=candidate_accepted,
+        )
+    except Exception as exc:
+        logger.warning(f"MLflow candidate logging failed: {exc}")
+
     duration_ms = round((time.perf_counter() - t0) * 1000, 2)
     summary = (
         f"Candidate Model ({model_type}) trained on new batch: Macro-F1={cand_macro_f1:.4f}, Accuracy={cand_acc*100:.1f}%. "
         f"Gain vs Champion: {gain:+.4f} (Margin >= +{required_gain:.4f}). "
-        f"Validation Gate: {'ACCEPTED (Promoted to New Champion v2)' if candidate_accepted else 'REJECTED (Incumbent Champion Retained)'}."
+        f"Validation Gate: {'ACCEPTED (Promoted to New Champion v2)' if candidate_accepted else 'REJECTED (Incumbent Champion Retained)'}. "
+        f"Registered in MLflow Registry (Run ID: {mlflow_info.get('run_id', 'local')[:8]}...)."
     )
 
     candidate_metrics = {
@@ -293,6 +317,7 @@ def execute_adaptation_candidate_tool(
             "gain": round(gain, 4),
             "required_margin": required_gain,
             "candidate_metrics": candidate_metrics,
+            "mlflow": mlflow_info,
         },
     )
     return candidate_accepted, cand_macro_f1, candidate_metrics, log

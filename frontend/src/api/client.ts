@@ -6,6 +6,7 @@ import {
   PolicyDecisionResult,
   WorkflowRunResult,
   BenchmarkRow,
+  MLflowModelVersion,
 } from '../types';
 
 const BASE_URL = '/api/v1';
@@ -147,4 +148,9 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(req),
     }),
+
+  getModelHistory: (modelName?: string) => {
+    const query = modelName ? `?model_name=${encodeURIComponent(modelName)}` : '';
+    return fetchJson<MLflowModelVersion[]>(`/models/history${query}`);
+  },
 };

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 from fastapi import APIRouter, HTTPException
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from pathlib import Path
 import json
 
@@ -33,3 +33,10 @@ def get_champion_model() -> Dict[str, Any]:
 def list_model_versions() -> List[Dict[str, Any]]:
     """Lists all model versions across incumbent and candidate models."""
     return repo.select("model_versions")
+
+
+@router.get("/history")
+def get_mlflow_model_history(model_name: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Retrieves full historical timeline of models from MLflow Model Registry."""
+    from ...integrations.mlflow import mlflow_tracker
+    return mlflow_tracker.get_model_history(model_name=model_name)

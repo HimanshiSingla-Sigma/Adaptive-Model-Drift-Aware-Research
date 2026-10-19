@@ -1,14 +1,34 @@
-import React from 'react';
-import { Award, CheckCircle2, Sliders, BarChart, ShieldAlert } from 'lucide-react';
-import { ChampionModel } from '../types';
+import React, { useState, useEffect } from 'react';
+import { Award, CheckCircle2, Sliders, BarChart, ShieldAlert, Box, GitBranch, RefreshCw, Loader2, History } from 'lucide-react';
+import { ChampionModel, MLflowModelVersion } from '../types';
+import { api } from '../api/client';
 
 interface ModelsTabProps {
   champion: ChampionModel | null;
 }
 
 export const ModelsTab: React.FC<ModelsTabProps> = ({ champion }) => {
+  const [modelHistory, setModelHistory] = useState<MLflowModelVersion[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  const loadHistory = async () => {
+    setLoading(true);
+    try {
+      const data = await api.getModelHistory();
+      setModelHistory(data || []);
+    } catch (err) {
+      console.error('Failed to load MLflow model history:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadHistory();
+  }, []);
+
   return (
-    <div>
+    <div className="space-y-6">
       {/* Incumbent Champion Card */}
       <div className="card" style={{ borderLeft: '4px solid #10b981' }}>
         <div className="card-header">
@@ -103,6 +123,117 @@ export const ModelsTab: React.FC<ModelsTabProps> = ({ champion }) => {
           </div>
         </div>
       </div>
+
+      {/* MLflow Model Registry & Lineage Table */}
+      <div className="card">
+        <div className="card-header flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400">
+              <Box size={22} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="card-title text-base font-bold">MLflow Model Registry & Lineage</span>
+                <span className="badge badge-blue text-[10px] font-mono">SQLite 3.17+</span>
+              </div>
+              <p className="text-xs text-text-muted mt-0.5">
+                Tracking URI: <code className="text-blue-300 font-mono text-[11px]">sqlite:///artifacts/mlflow.db</code> · Versioned Champion & Candidate Model Artifacts
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={loadHistory}
+            disabled={loading}
+            className="btn btn-secondary text-xs flex items-center gap-1.5 px-3 py-1.5 self-end sm:self-auto"
+            title="Refresh MLflow registry runs"
+          >
+            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+            Refresh Registry
+          </button>
+        </div>
+
+        {loading && modelHistory.length === 0 ? (
+          <div className="py-8 text-center text-text-muted text-xs flex items-center justify-center gap-2">
+            <Loader2 size={16} className="animate-spin text-blue-400" />
+            Connecting to MLflow Model Registry...
+          </div>
+        ) : modelHistory.length === 0 ? (
+          <div className="py-8 px-4 text-center rounded-xl border border-dashed border-border/80 bg-surface/30">
+            <History size={32} className="mx-auto mb-2 text-text-muted opacity-50" />
+            <div className="text-sm font-semibold text-text mb-1">No Model Runs in MLflow Registry Yet</div>
+            <p className="text-xs text-text-muted max-w-lg mx-auto">
+              Trained models and candidate adaptations from the AutoML Studio tab will automatically appear here with MLflow Run IDs, holdout metrics, and version stage tags.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="data-table w-full text-xs">
+              <thead>
+                <tr className="border-b border-border/60 text-text-muted font-mono uppercase text-[10px]">
+                  <th className="py-2.5 px-3 text-left">Model Name & Version</th>
+                  <th className="py-2.5 px-3 text-left">Registry Stage</th>
+                  <th className="py-2.5 px-3 text-right">Holdout Macro-F1</th>
+                  <th className="py-2.5 px-3 text-right">Accuracy</th>
+                  <th className="py-2.5 px-3 text-right">Precision</th>
+                  <th className="py-2.5 px-3 text-right">Recall</th>
+                  <th className="py-2.5 px-3 text-left">MLflow Run ID</th>
+                  <th className="py-2.5 px-3 text-right">Logged At</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/40">
+                {modelHistory.map((m, idx) => (
+                  <tr key={m.run_id || idx} className="hover:bg-surface/50 transition">
+                    <td className="py-3 px-3">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-text font-mono text-xs">{m.model_name}</span>
+                        {m.version !== undefined && (
+                          <span className="px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 font-mono text-[10px]">
+                            v{m.version}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="py-3 px-3">
+                      {m.is_champion || m.stage?.includes('Champion') ? (
+                        <span className="badge badge-green text-[11px] inline-flex items-center gap-1">
+                          <Award size={12} />
+                          {m.stage || 'Production Champion'}
+                        </span>
+                      ) : (
+                        <span className="badge badge-purple text-[11px] inline-flex items-center gap-1">
+                          <GitBranch size={12} />
+                          {m.stage || 'Candidate'}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono font-bold text-emerald-400">
+                      {m.metrics?.macro_f1 !== undefined ? m.metrics.macro_f1.toFixed(4) : '—'}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono text-blue-300">
+                      {m.metrics?.accuracy !== undefined ? `${(m.metrics.accuracy * 100).toFixed(1)}%` : '—'}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono text-text-secondary">
+                      {m.metrics?.precision !== undefined ? m.metrics.precision.toFixed(4) : '—'}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono text-text-secondary">
+                      {m.metrics?.recall !== undefined ? m.metrics.recall.toFixed(4) : '—'}
+                    </td>
+                    <td className="py-3 px-3">
+                      <span className="font-mono text-[11px] text-text-muted bg-background/80 px-2 py-0.5 rounded border border-border/40" title={m.run_id}>
+                        {m.run_id ? m.run_id.slice(0, 8) + '...' : 'local'}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 text-right text-text-muted font-mono text-[11px]">
+                      {m.created_at ? new Date(m.created_at).toLocaleString() : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 };
+

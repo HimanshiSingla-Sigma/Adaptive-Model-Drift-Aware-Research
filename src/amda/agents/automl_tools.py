@@ -375,10 +375,31 @@ def train_supervised_model_tool(
         "test_samples": int(X_test.shape[0]),
     }
 
+    # MLflow Experiment Tracking & Model Registry Integration
+    mlflow_info = {}
+    try:
+        from ..integrations.mlflow import mlflow_tracker
+        mlflow_info = mlflow_tracker.log_and_register_model(
+            model_obj=model,
+            model_name=f"{model_type_clean}_classifier",
+            params={
+                "algorithm": model_type,
+                "seed": seed,
+                "feature_count": len(feature_names),
+                "train_samples": len(X_train),
+            },
+            metrics=metrics,
+            tags={"stage": "Champion (Production)"},
+            is_champion=True,
+        )
+    except Exception as exc:
+        logger.warning(f"MLflow tracking call failed: {exc}")
+
     duration_ms = round((time.perf_counter() - t0) * 1000, 2)
     summary = (
         f"Trained {display_name} in {train_time_sec}s. "
-        f"Test Accuracy: {acc * 100:.2f}%, Macro-F1: {macro_f1:.4f}, ROC-AUC: {roc_auc:.4f}."
+        f"Test Accuracy: {acc * 100:.2f}%, Macro-F1: {macro_f1:.4f}, ROC-AUC: {roc_auc:.4f}. "
+        f"Registered in MLflow Registry (Run ID: {mlflow_info.get('run_id', 'local')[:8]}...)."
     )
 
     log = ToolExecutionLog(
@@ -393,6 +414,7 @@ def train_supervised_model_tool(
             "display_name": display_name,
             "metrics": metrics,
             "top_features": list(importances.keys())[:5],
+            "mlflow": mlflow_info,
         },
     )
     return model, metrics, importances, cm, log

@@ -226,3 +226,26 @@ export interface AutoMLPipelineResult {
   persisted_ids: Record<string, string>;
   tool_execution_logs: ToolExecutionLog[];
 }
+
+export interface MLflowModelVersion {
+  run_id: string;
+  model_name: string;
+  version?: number;
+  stage: string;
+  is_champion: boolean;
+  metrics: {
+    macro_f1?: number;
+    accuracy?: number;
+    precision?: number;
+    recall?: number;
+    weighted_f1?: number;
+    roc_auc?: number;
+    log_loss?: number;
+    [key: string]: number | undefined;
+  };
+  params?: Record<string, any>;
+  created_at: string;
+  artifact_uri?: string;
+  status?: string;
+  tags?: Record<string, any>;
+}

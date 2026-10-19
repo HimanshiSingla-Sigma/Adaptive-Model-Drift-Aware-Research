@@ -58,6 +58,9 @@ htmlcov/
 
 # Local database / temporary data
 *.sqlite3
+*.db
+artifacts/mlflow.db
+artifacts/mlruns/
 data/uploads/
 *.log
 scratch/
