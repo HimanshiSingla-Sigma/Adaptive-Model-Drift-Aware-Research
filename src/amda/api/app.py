@@ -7,6 +7,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse, FileResponse
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from .routes.health import router as health_router
 from .routes.projects import router as projects_router

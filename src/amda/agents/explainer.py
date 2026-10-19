@@ -43,7 +43,7 @@ class ExplanationOutput:
 
 def explain_adaptation_evidence(
     evidence_payload: Dict[str, Any],
-    groq_model: str = "llama-3.3-70b-versatile",
+    groq_model: Optional[str] = None,
 ) -> ExplanationOutput:
     """Interprets verified AMDA evidence using Groq LLM or deterministic fallback."""
     llm = get_groq_llm(model_name=groq_model)
@@ -82,7 +82,7 @@ Generate an executive MLOps research summary with the following sections:
 
         return ExplanationOutput(
             summary_markdown=content,
-            model_name=groq_model,
+            model_name=groq_model or os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
             is_llm_generated=True,
             raw_response=content,
         )

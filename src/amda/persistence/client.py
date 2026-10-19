@@ -7,6 +7,9 @@ import logging
 from typing import Dict, Any, List, Optional
 from datetime import datetime, timezone
 import uuid
+from dotenv import load_dotenv
+
+load_dotenv()
 
 logger = logging.getLogger("amda.persistence")
 
@@ -81,8 +84,14 @@ _LOCAL_STORE = LocalMemoryStore()
 
 def get_supabase_client() -> Optional[Any]:
     """Instantiates Supabase client if URL and KEY are set; otherwise returns None."""
-    url = os.getenv("SUPABASE_URL", "").strip()
-    key = os.getenv("SUPABASE_KEY", os.getenv("SUPABASE_ANON_KEY", "")).strip()
+    url = (os.getenv("SUPABASE_URL") or os.getenv("NEXT_PUBLIC_SUPABASE_URL") or "").strip()
+    key = (
+        os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+        or os.getenv("SUPABASE_KEY")
+        or os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
+        or os.getenv("SUPABASE_ANON_KEY")
+        or ""
+    ).strip()
 
     if not url or not key:
         return None
@@ -98,8 +107,14 @@ def get_supabase_client() -> Optional[Any]:
 
 def get_persistence_mode() -> str:
     """Returns 'supabase_cloud' if credentials are configured, else 'local_memory'."""
-    url = os.getenv("SUPABASE_URL", "").strip()
-    key = os.getenv("SUPABASE_KEY", os.getenv("SUPABASE_ANON_KEY", "")).strip()
+    url = (os.getenv("SUPABASE_URL") or os.getenv("NEXT_PUBLIC_SUPABASE_URL") or "").strip()
+    key = (
+        os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+        or os.getenv("SUPABASE_KEY")
+        or os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
+        or os.getenv("SUPABASE_ANON_KEY")
+        or ""
+    ).strip()
     if url and key:
         return "supabase_cloud"
     return "local_memory"

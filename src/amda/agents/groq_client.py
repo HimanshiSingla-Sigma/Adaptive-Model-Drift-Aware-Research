@@ -5,22 +5,27 @@ import os
 import json
 import logging
 from typing import Dict, Any, Optional
+from dotenv import load_dotenv
+
+load_dotenv()
 
 logger = logging.getLogger("amda.agents.groq")
 
 
-def get_groq_llm(model_name: str = "llama-3.3-70b-versatile", temperature: float = 0.1) -> Optional[Any]:
+def get_groq_llm(model_name: Optional[str] = None, temperature: float = 0.1) -> Optional[Any]:
     """Instantiates the Groq Chat model if GROQ_API_KEY is configured."""
     api_key = os.getenv("GROQ_API_KEY", "").strip()
     if not api_key:
         logger.info("GROQ_API_KEY not found in environment; operating in deterministic offline mode (A5_AMDA_NO_LLM).")
         return None
 
+    target_model = model_name or os.getenv("GROQ_MODEL", "openai/gpt-oss-120b").strip()
+
     try:
         from langchain_groq import ChatGroq
         llm = ChatGroq(
             groq_api_key=api_key,
-            model_name=model_name,
+            model_name=target_model,
             temperature=temperature,
             max_retries=2,
             timeout=15.0,
