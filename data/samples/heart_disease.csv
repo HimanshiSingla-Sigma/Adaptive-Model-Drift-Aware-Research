@@ -1,0 +1,951 @@
+age,sex,chest_pain,resting_bp,cholesterol,fasting_blood_sugar,resting_ecg,max_heart_rate,exercise_angina,heart_disease
+31,Female,asymptomatic,150,188.0,Normal,Normal,120,Yes,0
+57,Male,non_anginal,141,164.0,Normal,Normal,134,No,0
+63,Female,non_anginal,122,216.0,Normal,Left ventricular hypertrophy,149,Yes,0
+67,Male,typical_angina,151,219.0,Normal,ST-T wave abnormality,156,No,0
+46,Female,non_anginal,128,150.0,Normal,Normal,154,Yes,0
+48,Male,typical_angina,107,316.0,Normal,Left ventricular hypertrophy,186,No,1
+51,Male,atypical_angina,127,264.0,Normal,ST-T wave abnormality,184,No,1
+62,Male,non_anginal,139,182.0,Normal,ST-T wave abnormality,132,No,0
+61,Male,asymptomatic,105,263.0,Normal,Left ventricular hypertrophy,105,No,1
+38,Male,asymptomatic,157,,Normal,Left ventricular hypertrophy,169,Yes,0
+61,Male,non_anginal,141,178.0,High,Left ventricular hypertrophy,174,Yes,1
+61,Female,non_anginal,159,245.0,Normal,Left ventricular hypertrophy,133,No,0
+54,Male,asymptomatic,100,256.0,Normal,Normal,122,Yes,1
+48,Male,non_anginal,114,178.0,Normal,Left ventricular hypertrophy,183,No,1
+43,Female,non_anginal,153,209.0,Normal,Normal,109,Yes,1
+65,Female,non_anginal,121,293.0,Normal,Normal,92,Yes,1
+61,Male,typical_angina,154,289.0,Normal,Left ventricular hypertrophy,107,Yes,1
+45,Male,atypical_angina,129,131.0,High,Left ventricular hypertrophy,98,No,0
+33,Female,non_anginal,122,229.0,Normal,ST-T wave abnormality,149,Yes,0
+32,Male,non_anginal,115,129.0,Normal,Normal,125,No,1
+31,Male,atypical_angina,115,207.0,Normal,Normal,119,No,0
+49,Male,atypical_angina,133,220.0,Normal,Left ventricular hypertrophy,113,Yes,1
+31,Female,asymptomatic,124,166.0,Normal,ST-T wave abnormality,125,Yes,1
+49,Male,atypical_angina,100,240.0,High,Left ventricular hypertrophy,191,Yes,1
+36,Male,asymptomatic,147,147.0,Normal,Normal,135,Yes,0
+64,Male,atypical_angina,121,314.0,Normal,ST-T wave abnormality,175,No,1
+57,Female,non_anginal,97,291.0,Normal,Normal,132,No,1
+67,Male,atypical_angina,138,225.0,Normal,Normal,194,No,0
+62,Female,atypical_angina,123,244.0,Normal,Normal,104,Yes,1
+50,Male,non_anginal,114,243.0,Normal,ST-T wave abnormality,117,No,0
+59,Male,non_anginal,146,236.0,Normal,ST-T wave abnormality,189,Yes,1
+56,Male,asymptomatic,141,242.0,Normal,Normal,146,No,1
+63,Male,typical_angina,101,126.0,Normal,ST-T wave abnormality,190,No,0
+62,Female,atypical_angina,107,193.0,Normal,Normal,96,Yes,1
+41,Male,typical_angina,128,158.0,Normal,Normal,147,Yes,1
+32,Male,typical_angina,95,199.0,Normal,Normal,97,No,1
+34,Male,asymptomatic,153,313.0,High,Left ventricular hypertrophy,156,No,1
+29,Male,atypical_angina,141,219.0,Normal,Normal,104,No,1
+40,Male,typical_angina,99,189.0,Normal,Left ventricular hypertrophy,182,No,0
+63,Female,non_anginal,115,296.0,Normal,Left ventricular hypertrophy,175,Yes,1
+39,Female,atypical_angina,107,150.0,Normal,Normal,138,Yes,0
+51,Female,non_anginal,105,236.0,Normal,Left ventricular hypertrophy,113,No,1
+42,Male,non_anginal,159,191.0,Normal,Left ventricular hypertrophy,150,Yes,1
+47,Female,non_anginal,119,210.0,Normal,Left ventricular hypertrophy,156,Yes,1
+65,Male,atypical_angina,123,210.0,Normal,ST-T wave abnormality,134,No,1
+44,Female,atypical_angina,108,145.0,Normal,Normal,151,Yes,1
+56,Male,atypical_angina,103,310.0,High,ST-T wave abnormality,161,No,1
+59,Male,non_anginal,152,246.0,Normal,Left ventricular hypertrophy,150,No,1
+35,Male,typical_angina,118,285.0,Normal,ST-T wave abnormality,122,No,0
+55,Male,typical_angina,142,137.0,Normal,ST-T wave abnormality,183,No,0
+45,Female,asymptomatic,105,303.0,Normal,Left ventricular hypertrophy,116,No,0
+35,Male,asymptomatic,120,175.0,Normal,Normal,133,No,0
+43,Female,typical_angina,135,290.0,Normal,Left ventricular hypertrophy,126,No,1
+40,Male,non_anginal,127,299.0,Normal,Left ventricular hypertrophy,179,No,0
+36,Male,atypical_angina,95,301.0,Normal,Left ventricular hypertrophy,94,No,1
+30,Male,non_anginal,156,152.0,Normal,Left ventricular hypertrophy,146,No,0
+66,Male,atypical_angina,143,244.0,Normal,ST-T wave abnormality,181,Yes,1
+54,Male,non_anginal,145,239.0,Normal,ST-T wave abnormality,99,Yes,0
+49,Female,non_anginal,96,308.0,Normal,ST-T wave abnormality,110,Yes,1
+41,Female,asymptomatic,147,276.0,High,Left ventricular hypertrophy,135,No,1
+47,Male,typical_angina,104,160.0,Normal,Normal,130,Yes,0
+46,Female,atypical_angina,111,284.0,Normal,Left ventricular hypertrophy,185,No,1
+30,Male,typical_angina,113,302.0,Normal,ST-T wave abnormality,106,No,1
+56,Female,non_anginal,100,186.0,High,Normal,165,Yes,1
+51,Male,non_anginal,152,293.0,High,ST-T wave abnormality,154,No,1
+32,Female,asymptomatic,150,277.0,Normal,Normal,123,Yes,1
+32,Male,asymptomatic,118,154.0,Normal,Normal,162,No,0
+40,Female,non_anginal,104,269.0,Normal,Normal,191,Yes,0
+50,Male,atypical_angina,109,279.0,Normal,Normal,176,Yes,0
+54,Male,atypical_angina,157,179.0,Normal,Left ventricular hypertrophy,90,Yes,1
+63,Female,typical_angina,132,255.0,Normal,Normal,177,No,0
+32,Female,asymptomatic,148,129.0,Normal,ST-T wave abnormality,124,Yes,0
+40,Male,typical_angina,94,128.0,Normal,Left ventricular hypertrophy,97,No,0
+32,Male,typical_angina,136,241.0,Normal,Normal,133,Yes,1
+59,Female,non_anginal,103,284.0,Normal,Normal,93,No,1
+35,Male,typical_angina,104,174.0,Normal,ST-T wave abnormality,127,No,1
+38,Male,non_anginal,101,179.0,Normal,ST-T wave abnormality,171,No,0
+52,Male,asymptomatic,120,148.0,High,Left ventricular hypertrophy,128,No,0
+43,Male,typical_angina,112,240.0,Normal,ST-T wave abnormality,150,Yes,1
+67,Male,typical_angina,125,180.0,Normal,Left ventricular hypertrophy,141,Yes,1
+48,Male,non_anginal,145,195.0,Normal,ST-T wave abnormality,149,No,1
+35,Male,asymptomatic,119,170.0,Normal,ST-T wave abnormality,111,Yes,0
+41,Female,asymptomatic,112,201.0,Normal,Left ventricular hypertrophy,174,No,0
+56,Female,typical_angina,133,220.0,High,Left ventricular hypertrophy,137,Yes,1
+67,Male,non_anginal,146,161.0,Normal,Normal,147,No,0
+46,Female,typical_angina,116,138.0,High,Left ventricular hypertrophy,163,Yes,1
+39,Male,typical_angina,96,266.0,Normal,Left ventricular hypertrophy,118,Yes,0
+64,Male,non_anginal,103,151.0,Normal,ST-T wave abnormality,106,Yes,1
+64,Female,asymptomatic,114,191.0,Normal,Normal,100,No,0
+30,Male,non_anginal,118,240.0,Normal,ST-T wave abnormality,105,No,0
+45,Female,atypical_angina,158,298.0,High,ST-T wave abnormality,128,No,0
+34,Male,atypical_angina,100,240.0,Normal,Left ventricular hypertrophy,101,Yes,1
+51,Male,atypical_angina,143,147.0,Normal,Normal,104,No,0
+44,Male,non_anginal,130,134.0,Normal,Left ventricular hypertrophy,141,No,0
+54,Male,typical_angina,131,217.0,Normal,Left ventricular hypertrophy,169,No,1
+29,Male,asymptomatic,150,230.0,Normal,ST-T wave abnormality,119,Yes,1
+64,Male,non_anginal,115,187.0,Normal,Left ventricular hypertrophy,163,Yes,1
+58,Female,asymptomatic,101,239.0,Normal,ST-T wave abnormality,90,No,1
+30,Male,non_anginal,133,207.0,High,Normal,137,No,1
+48,Female,atypical_angina,121,249.0,High,Normal,194,Yes,0
+33,Male,asymptomatic,107,143.0,Normal,Normal,154,No,0
+59,Female,typical_angina,142,314.0,Normal,Normal,123,No,0
+36,Male,asymptomatic,157,217.0,Normal,Normal,171,No,0
+58,Male,typical_angina,116,218.0,High,Left ventricular hypertrophy,134,No,0
+67,Female,typical_angina,158,186.0,Normal,Left ventricular hypertrophy,117,No,0
+30,Male,typical_angina,110,303.0,Normal,ST-T wave abnormality,175,No,1
+41,Male,atypical_angina,144,162.0,Normal,Normal,130,Yes,0
+32,Female,asymptomatic,139,169.0,High,Left ventricular hypertrophy,155,No,0
+36,Male,typical_angina,131,216.0,Normal,ST-T wave abnormality,157,Yes,1
+67,Female,non_anginal,156,229.0,Normal,ST-T wave abnormality,109,No,0
+53,Female,asymptomatic,127,128.0,Normal,Normal,172,No,1
+35,Male,asymptomatic,104,280.0,Normal,Left ventricular hypertrophy,122,No,1
+42,Female,non_anginal,149,,High,ST-T wave abnormality,151,Yes,0
+57,Female,atypical_angina,112,242.0,High,ST-T wave abnormality,183,No,0
+49,Male,asymptomatic,142,191.0,Normal,Normal,136,No,1
+65,Female,non_anginal,144,296.0,Normal,ST-T wave abnormality,154,Yes,0
+61,Female,atypical_angina,106,229.0,Normal,Left ventricular hypertrophy,99,Yes,1
+53,Female,atypical_angina,142,182.0,Normal,Left ventricular hypertrophy,100,No,1
+42,Male,non_anginal,102,219.0,High,Left ventricular hypertrophy,178,Yes,1
+37,Male,typical_angina,152,202.0,Normal,Normal,171,No,0
+43,Male,typical_angina,135,261.0,Normal,Normal,116,No,1
+35,Male,non_anginal,105,304.0,Normal,ST-T wave abnormality,107,No,1
+30,Male,non_anginal,116,197.0,Normal,Left ventricular hypertrophy,99,Yes,0
+59,Male,typical_angina,129,289.0,Normal,Left ventricular hypertrophy,193,No,1
+35,Male,asymptomatic,129,188.0,Normal,Normal,171,No,1
+39,Male,typical_angina,144,282.0,Normal,Left ventricular hypertrophy,121,No,1
+41,Male,typical_angina,157,222.0,Normal,ST-T wave abnormality,155,Yes,0
+41,Female,non_anginal,149,233.0,Normal,Left ventricular hypertrophy,187,No,1
+54,Male,asymptomatic,124,,Normal,Normal,157,No,0
+36,Male,typical_angina,100,147.0,Normal,Left ventricular hypertrophy,110,Yes,1
+42,Female,atypical_angina,151,194.0,Normal,Normal,93,No,0
+30,Female,typical_angina,140,288.0,Normal,Left ventricular hypertrophy,104,No,0
+43,Male,non_anginal,144,254.0,Normal,Normal,184,No,1
+52,Male,typical_angina,108,302.0,Normal,Normal,179,No,1
+62,Male,asymptomatic,129,274.0,High,Left ventricular hypertrophy,155,No,1
+32,Male,non_anginal,106,136.0,Normal,Normal,135,Yes,1
+46,Female,non_anginal,156,191.0,Normal,ST-T wave abnormality,174,Yes,0
+53,Female,atypical_angina,149,191.0,High,Left ventricular hypertrophy,142,No,0
+52,Male,atypical_angina,94,317.0,Normal,ST-T wave abnormality,119,No,1
+34,Male,non_anginal,115,136.0,High,ST-T wave abnormality,96,No,0
+62,Male,atypical_angina,94,262.0,High,ST-T wave abnormality,125,No,0
+66,Male,atypical_angina,127,255.0,Normal,Normal,191,Yes,1
+31,Male,atypical_angina,99,129.0,Normal,Left ventricular hypertrophy,189,No,0
+47,Male,asymptomatic,115,204.0,Normal,Normal,189,No,0
+64,Male,non_anginal,138,216.0,Normal,ST-T wave abnormality,139,No,0
+47,Female,atypical_angina,102,245.0,Normal,Left ventricular hypertrophy,135,No,1
+56,Female,typical_angina,147,246.0,Normal,Normal,146,Yes,0
+38,Male,asymptomatic,94,219.0,Normal,Left ventricular hypertrophy,103,Yes,1
+46,Female,typical_angina,122,197.0,Normal,ST-T wave abnormality,152,No,0
+32,Male,atypical_angina,156,244.0,Normal,Left ventricular hypertrophy,174,No,0
+40,Male,typical_angina,102,208.0,Normal,Normal,187,No,0
+55,Female,asymptomatic,99,209.0,High,Normal,108,No,0
+57,Female,non_anginal,133,175.0,Normal,Normal,93,No,1
+40,Female,non_anginal,155,297.0,Normal,ST-T wave abnormality,91,No,1
+39,Female,atypical_angina,108,156.0,Normal,Left ventricular hypertrophy,168,No,0
+32,Male,non_anginal,106,210.0,High,Left ventricular hypertrophy,119,No,0
+52,Female,atypical_angina,133,158.0,Normal,ST-T wave abnormality,160,Yes,0
+54,Male,typical_angina,124,263.0,Normal,Normal,108,No,1
+56,Male,asymptomatic,152,202.0,Normal,Left ventricular hypertrophy,156,No,0
+32,Male,atypical_angina,127,316.0,Normal,Normal,181,No,1
+64,Female,asymptomatic,123,317.0,Normal,Left ventricular hypertrophy,132,No,1
+43,Male,atypical_angina,138,267.0,Normal,ST-T wave abnormality,116,No,1
+50,Male,non_anginal,142,142.0,Normal,ST-T wave abnormality,146,No,1
+52,Female,typical_angina,156,,Normal,Normal,137,No,1
+52,Male,asymptomatic,152,179.0,Normal,ST-T wave abnormality,184,No,0
+65,Male,non_anginal,99,158.0,Normal,Left ventricular hypertrophy,184,No,0
+33,Male,non_anginal,152,137.0,Normal,Left ventricular hypertrophy,111,No,0
+34,Female,typical_angina,103,244.0,Normal,Normal,96,No,0
+38,Male,non_anginal,159,189.0,Normal,Left ventricular hypertrophy,118,No,1
+31,Female,non_anginal,132,287.0,High,Left ventricular hypertrophy,110,No,1
+66,Male,typical_angina,126,183.0,High,Left ventricular hypertrophy,130,No,1
+62,Female,typical_angina,147,220.0,Normal,Normal,144,Yes,1
+34,Male,asymptomatic,138,221.0,Normal,Normal,99,No,1
+38,Male,atypical_angina,127,251.0,Normal,ST-T wave abnormality,190,No,0
+44,Male,non_anginal,124,,Normal,ST-T wave abnormality,151,No,0
+57,Female,non_anginal,147,182.0,High,Normal,161,No,1
+31,Male,asymptomatic,98,132.0,Normal,ST-T wave abnormality,147,No,0
+39,Female,non_anginal,141,305.0,Normal,Left ventricular hypertrophy,184,No,0
+65,Male,non_anginal,151,296.0,Normal,ST-T wave abnormality,139,Yes,1
+32,Male,typical_angina,114,127.0,Normal,Normal,192,No,0
+32,Male,non_anginal,98,314.0,Normal,Left ventricular hypertrophy,159,No,1
+52,Female,non_anginal,153,218.0,Normal,Left ventricular hypertrophy,145,No,0
+56,Male,atypical_angina,99,271.0,Normal,Normal,141,No,1
+63,Male,typical_angina,142,150.0,Normal,Normal,136,No,0
+66,Female,typical_angina,124,164.0,Normal,Normal,114,Yes,1
+52,Male,atypical_angina,132,283.0,High,ST-T wave abnormality,91,Yes,1
+50,Male,non_anginal,157,171.0,Normal,Normal,137,No,1
+54,Male,non_anginal,118,306.0,Normal,Normal,139,No,0
+46,Female,atypical_angina,150,313.0,Normal,ST-T wave abnormality,159,No,1
+31,Male,atypical_angina,104,313.0,Normal,ST-T wave abnormality,155,No,0
+39,Male,non_anginal,140,248.0,High,Normal,162,Yes,1
+37,Male,asymptomatic,145,260.0,Normal,Left ventricular hypertrophy,152,Yes,1
+61,Female,non_anginal,112,253.0,Normal,Normal,102,Yes,1
+54,Female,non_anginal,144,264.0,High,ST-T wave abnormality,95,No,0
+64,Male,asymptomatic,139,237.0,Normal,Left ventricular hypertrophy,182,No,0
+32,Male,typical_angina,94,144.0,Normal,Normal,159,No,0
+30,Male,asymptomatic,114,159.0,Normal,Normal,126,No,0
+36,Male,asymptomatic,143,233.0,Normal,Normal,147,Yes,0
+35,Male,asymptomatic,158,301.0,Normal,ST-T wave abnormality,169,No,1
+64,Male,atypical_angina,104,159.0,Normal,Left ventricular hypertrophy,157,Yes,1
+62,Male,non_anginal,132,205.0,Normal,Normal,162,No,0
+47,Female,typical_angina,127,281.0,Normal,ST-T wave abnormality,108,No,1
+57,Female,typical_angina,104,283.0,Normal,Normal,102,No,1
+67,Female,typical_angina,158,294.0,High,Left ventricular hypertrophy,158,No,1
+34,Male,asymptomatic,108,164.0,Normal,ST-T wave abnormality,106,No,0
+38,Male,non_anginal,152,190.0,Normal,ST-T wave abnormality,138,Yes,1
+33,Male,atypical_angina,99,255.0,Normal,ST-T wave abnormality,156,No,1
+52,Male,atypical_angina,150,167.0,High,ST-T wave abnormality,97,Yes,1
+50,Female,non_anginal,135,244.0,Normal,Normal,126,No,0
+54,Female,atypical_angina,144,232.0,Normal,ST-T wave abnormality,141,No,0
+65,Female,asymptomatic,156,181.0,Normal,Left ventricular hypertrophy,90,No,1
+57,Female,typical_angina,110,231.0,Normal,ST-T wave abnormality,137,No,0
+64,Male,non_anginal,106,166.0,High,ST-T wave abnormality,129,No,1
+48,Male,non_anginal,119,306.0,Normal,ST-T wave abnormality,155,Yes,1
+46,Female,typical_angina,152,310.0,Normal,ST-T wave abnormality,90,Yes,1
+43,Male,atypical_angina,144,234.0,Normal,Left ventricular hypertrophy,149,Yes,1
+43,Male,non_anginal,128,139.0,Normal,ST-T wave abnormality,110,No,1
+52,Male,non_anginal,152,135.0,Normal,ST-T wave abnormality,110,No,1
+57,Male,typical_angina,156,164.0,Normal,ST-T wave abnormality,177,No,0
+45,Male,typical_angina,128,127.0,Normal,Normal,152,No,1
+53,Male,atypical_angina,113,295.0,Normal,ST-T wave abnormality,110,Yes,1
+44,Male,atypical_angina,100,302.0,Normal,Left ventricular hypertrophy,130,No,0
+45,Male,asymptomatic,140,290.0,Normal,Normal,167,No,0
+49,Female,atypical_angina,134,200.0,High,ST-T wave abnormality,168,No,0
+55,Female,atypical_angina,144,162.0,High,Left ventricular hypertrophy,166,No,1
+33,Female,typical_angina,134,209.0,Normal,Left ventricular hypertrophy,172,Yes,1
+50,Male,asymptomatic,129,245.0,Normal,ST-T wave abnormality,187,No,1
+61,Male,asymptomatic,157,265.0,Normal,Normal,190,Yes,1
+30,Male,non_anginal,153,259.0,Normal,Normal,143,No,0
+63,Male,typical_angina,125,235.0,Normal,Left ventricular hypertrophy,180,Yes,1
+47,Male,non_anginal,125,243.0,Normal,ST-T wave abnormality,128,No,0
+55,Male,atypical_angina,151,285.0,Normal,ST-T wave abnormality,172,No,1
+64,Male,non_anginal,148,303.0,High,Left ventricular hypertrophy,160,No,1
+67,Male,atypical_angina,99,289.0,Normal,ST-T wave abnormality,108,No,1
+30,Female,atypical_angina,112,153.0,Normal,ST-T wave abnormality,167,No,0
+46,Female,asymptomatic,132,308.0,Normal,Left ventricular hypertrophy,166,No,1
+51,Male,asymptomatic,133,257.0,Normal,Normal,102,No,0
+54,Female,typical_angina,129,303.0,Normal,Left ventricular hypertrophy,155,Yes,1
+39,Male,typical_angina,102,265.0,Normal,Left ventricular hypertrophy,188,No,0
+29,Male,non_anginal,133,271.0,Normal,ST-T wave abnormality,172,No,1
+64,Male,non_anginal,116,176.0,Normal,Left ventricular hypertrophy,175,No,1
+48,Female,atypical_angina,130,199.0,Normal,Left ventricular hypertrophy,145,No,0
+59,Female,atypical_angina,139,233.0,Normal,Normal,135,No,0
+36,Female,asymptomatic,117,186.0,Normal,Left ventricular hypertrophy,173,No,0
+52,Male,non_anginal,122,319.0,Normal,Left ventricular hypertrophy,147,No,0
+48,Female,typical_angina,149,161.0,Normal,Normal,144,No,1
+43,Male,typical_angina,137,187.0,Normal,Normal,132,No,1
+58,Male,asymptomatic,155,263.0,Normal,Left ventricular hypertrophy,123,Yes,1
+48,Female,atypical_angina,99,187.0,Normal,Normal,104,No,1
+66,Male,typical_angina,103,233.0,Normal,Normal,126,No,1
+30,Male,non_anginal,106,155.0,Normal,Left ventricular hypertrophy,141,No,0
+34,Female,non_anginal,106,185.0,Normal,ST-T wave abnormality,163,No,0
+46,Female,atypical_angina,154,206.0,High,Normal,100,No,0
+64,Male,asymptomatic,130,147.0,Normal,ST-T wave abnormality,159,No,0
+42,Male,typical_angina,105,226.0,Normal,ST-T wave abnormality,95,No,1
+54,Male,atypical_angina,148,246.0,Normal,Normal,188,Yes,1
+62,Male,non_anginal,137,158.0,Normal,ST-T wave abnormality,122,Yes,1
+58,Male,typical_angina,152,157.0,Normal,Normal,117,Yes,0
+35,Male,atypical_angina,106,205.0,High,Normal,137,No,1
+58,Male,asymptomatic,101,151.0,Normal,Left ventricular hypertrophy,186,No,1
+46,Male,non_anginal,155,268.0,Normal,Normal,133,No,1
+50,Female,typical_angina,103,220.0,Normal,Left ventricular hypertrophy,97,No,0
+45,Female,asymptomatic,101,290.0,Normal,ST-T wave abnormality,118,No,1
+59,Male,typical_angina,131,199.0,Normal,Left ventricular hypertrophy,113,No,1
+45,Male,typical_angina,142,238.0,Normal,Normal,169,Yes,0
+59,Female,typical_angina,102,292.0,Normal,ST-T wave abnormality,105,Yes,1
+41,Female,typical_angina,126,188.0,Normal,Normal,91,No,1
+55,Male,atypical_angina,150,180.0,Normal,ST-T wave abnormality,108,No,1
+48,Male,asymptomatic,156,289.0,Normal,ST-T wave abnormality,150,No,0
+45,Male,asymptomatic,142,213.0,Normal,ST-T wave abnormality,164,Yes,1
+57,Male,typical_angina,105,213.0,High,Left ventricular hypertrophy,103,No,1
+67,Male,non_anginal,111,145.0,Normal,Left ventricular hypertrophy,185,No,0
+63,Male,atypical_angina,148,130.0,Normal,Normal,127,Yes,1
+36,Male,atypical_angina,141,258.0,Normal,Normal,186,No,0
+66,Male,asymptomatic,94,306.0,Normal,ST-T wave abnormality,162,No,1
+43,Male,non_anginal,97,205.0,Normal,ST-T wave abnormality,193,No,1
+29,Female,non_anginal,113,302.0,High,ST-T wave abnormality,177,No,0
+61,Male,non_anginal,121,,Normal,Left ventricular hypertrophy,120,No,1
+31,Male,asymptomatic,127,149.0,Normal,Normal,134,No,0
+67,Male,asymptomatic,136,233.0,Normal,Left ventricular hypertrophy,162,No,1
+66,Male,typical_angina,105,129.0,Normal,Left ventricular hypertrophy,158,No,0
+43,Male,asymptomatic,156,130.0,Normal,Left ventricular hypertrophy,126,No,0
+46,Male,non_anginal,123,262.0,Normal,Left ventricular hypertrophy,116,Yes,1
+66,Female,typical_angina,115,302.0,Normal,Left ventricular hypertrophy,105,Yes,1
+59,Female,atypical_angina,130,180.0,Normal,Normal,139,No,0
+48,Male,typical_angina,128,144.0,Normal,Normal,103,No,0
+35,Male,atypical_angina,137,288.0,Normal,Left ventricular hypertrophy,141,No,1
+65,Male,atypical_angina,145,312.0,Normal,Left ventricular hypertrophy,178,No,1
+55,Male,non_anginal,154,133.0,Normal,ST-T wave abnormality,94,No,0
+36,Female,typical_angina,113,217.0,Normal,Normal,190,No,0
+42,Male,atypical_angina,158,149.0,Normal,Normal,105,Yes,1
+43,Male,atypical_angina,120,286.0,Normal,Normal,150,Yes,1
+35,Female,typical_angina,134,273.0,High,Normal,150,No,0
+61,Female,atypical_angina,159,216.0,Normal,Normal,109,No,1
+62,Male,typical_angina,156,146.0,Normal,Left ventricular hypertrophy,155,No,1
+32,Male,typical_angina,112,214.0,Normal,Left ventricular hypertrophy,102,Yes,1
+29,Female,asymptomatic,115,246.0,Normal,Left ventricular hypertrophy,175,No,0
+42,Male,atypical_angina,154,166.0,Normal,Left ventricular hypertrophy,173,No,0
+59,Female,typical_angina,116,216.0,High,ST-T wave abnormality,124,No,0
+66,Female,non_anginal,137,263.0,Normal,Left ventricular hypertrophy,190,No,0
+48,Male,non_anginal,121,314.0,Normal,Left ventricular hypertrophy,157,Yes,1
+31,Female,typical_angina,118,254.0,Normal,ST-T wave abnormality,123,Yes,1
+63,Male,atypical_angina,141,300.0,Normal,ST-T wave abnormality,173,Yes,1
+61,Male,atypical_angina,105,316.0,Normal,ST-T wave abnormality,99,No,1
+43,Male,non_anginal,119,271.0,Normal,Normal,154,Yes,1
+31,Female,typical_angina,148,129.0,High,ST-T wave abnormality,119,No,1
+56,Male,non_anginal,133,177.0,Normal,ST-T wave abnormality,149,No,1
+55,Female,asymptomatic,119,272.0,High,ST-T wave abnormality,165,No,1
+61,Male,asymptomatic,110,298.0,Normal,ST-T wave abnormality,92,Yes,1
+47,Female,non_anginal,150,205.0,Normal,Normal,104,No,0
+61,Male,typical_angina,135,231.0,Normal,Normal,131,No,1
+59,Male,asymptomatic,133,259.0,Normal,ST-T wave abnormality,113,No,1
+32,Female,asymptomatic,143,129.0,Normal,Left ventricular hypertrophy,116,No,0
+60,Male,atypical_angina,128,127.0,Normal,ST-T wave abnormality,136,No,0
+56,Male,atypical_angina,116,316.0,High,Normal,90,Yes,1
+44,Male,typical_angina,118,138.0,Normal,Normal,187,No,0
+56,Female,atypical_angina,105,257.0,Normal,ST-T wave abnormality,146,No,1
+43,Male,typical_angina,132,,Normal,Normal,103,No,0
+50,Male,asymptomatic,103,251.0,Normal,ST-T wave abnormality,118,No,1
+59,Female,atypical_angina,123,230.0,Normal,Normal,174,No,1
+49,Female,typical_angina,121,241.0,Normal,Normal,149,Yes,0
+60,Male,atypical_angina,111,269.0,Normal,Normal,146,Yes,1
+35,Female,asymptomatic,102,206.0,Normal,ST-T wave abnormality,180,Yes,1
+61,Male,non_anginal,106,172.0,Normal,ST-T wave abnormality,111,Yes,1
+36,Male,asymptomatic,112,281.0,Normal,Left ventricular hypertrophy,164,Yes,1
+42,Male,atypical_angina,122,236.0,Normal,ST-T wave abnormality,190,No,0
+53,Female,atypical_angina,140,187.0,Normal,Left ventricular hypertrophy,108,No,1
+60,Female,asymptomatic,137,183.0,Normal,Normal,108,Yes,1
+56,Female,typical_angina,154,288.0,Normal,Normal,96,No,1
+30,Female,non_anginal,135,149.0,Normal,Normal,150,No,1
+45,Female,asymptomatic,115,171.0,Normal,ST-T wave abnormality,165,Yes,0
+55,Male,non_anginal,129,209.0,High,Left ventricular hypertrophy,139,No,0
+30,Male,asymptomatic,145,297.0,Normal,Normal,162,Yes,1
+36,Female,asymptomatic,158,317.0,Normal,Normal,170,Yes,1
+66,Male,asymptomatic,114,268.0,Normal,Left ventricular hypertrophy,161,Yes,1
+48,Female,asymptomatic,145,157.0,Normal,ST-T wave abnormality,90,No,1
+65,Male,atypical_angina,135,215.0,Normal,Normal,166,No,0
+49,Male,asymptomatic,153,179.0,Normal,Normal,96,Yes,0
+54,Male,typical_angina,118,181.0,Normal,Left ventricular hypertrophy,156,No,1
+59,Male,atypical_angina,159,144.0,High,ST-T wave abnormality,108,Yes,1
+48,Male,typical_angina,127,155.0,High,Left ventricular hypertrophy,139,Yes,1
+34,Male,non_anginal,153,148.0,Normal,ST-T wave abnormality,90,Yes,1
+43,Female,asymptomatic,121,250.0,High,Normal,141,Yes,1
+29,Male,asymptomatic,140,244.0,Normal,Left ventricular hypertrophy,176,No,1
+54,Female,atypical_angina,100,183.0,Normal,ST-T wave abnormality,116,No,1
+57,Male,typical_angina,146,274.0,High,ST-T wave abnormality,157,Yes,1
+30,Male,typical_angina,95,186.0,Normal,Normal,152,No,1
+50,Male,atypical_angina,142,152.0,High,ST-T wave abnormality,114,No,1
+57,Male,asymptomatic,116,131.0,Normal,Normal,193,No,0
+37,Male,non_anginal,111,271.0,Normal,Normal,194,Yes,0
+49,Female,typical_angina,99,312.0,Normal,Normal,152,No,1
+60,Male,typical_angina,127,287.0,Normal,Normal,190,Yes,1
+60,Male,asymptomatic,129,282.0,Normal,ST-T wave abnormality,158,No,1
+54,Female,atypical_angina,102,246.0,High,ST-T wave abnormality,141,No,1
+41,Female,typical_angina,144,212.0,Normal,ST-T wave abnormality,194,Yes,0
+31,Female,typical_angina,131,309.0,Normal,Left ventricular hypertrophy,173,Yes,1
+60,Male,non_anginal,154,254.0,High,Left ventricular hypertrophy,171,No,0
+61,Male,non_anginal,117,156.0,Normal,Normal,97,No,1
+61,Female,typical_angina,112,190.0,Normal,Left ventricular hypertrophy,128,No,0
+41,Male,atypical_angina,124,290.0,High,Normal,136,No,1
+34,Male,non_anginal,134,226.0,Normal,Normal,101,Yes,0
+32,Female,asymptomatic,112,296.0,Normal,Normal,187,Yes,1
+66,Male,asymptomatic,97,317.0,Normal,Left ventricular hypertrophy,120,No,1
+34,Female,asymptomatic,140,219.0,Normal,Left ventricular hypertrophy,101,No,0
+31,Male,non_anginal,148,224.0,Normal,Normal,130,No,0
+55,Male,non_anginal,153,193.0,Normal,Left ventricular hypertrophy,115,No,1
+48,Female,asymptomatic,119,258.0,Normal,Normal,140,Yes,0
+46,Male,non_anginal,155,142.0,High,ST-T wave abnormality,182,Yes,0
+48,Female,asymptomatic,132,303.0,Normal,ST-T wave abnormality,101,No,0
+58,Male,asymptomatic,126,149.0,Normal,Left ventricular hypertrophy,142,Yes,1
+38,Male,atypical_angina,145,254.0,Normal,Left ventricular hypertrophy,141,No,1
+51,Male,typical_angina,127,264.0,Normal,ST-T wave abnormality,114,No,0
+31,Male,atypical_angina,116,234.0,Normal,Normal,134,Yes,1
+37,Female,asymptomatic,125,163.0,Normal,Left ventricular hypertrophy,142,No,0
+47,Male,non_anginal,132,181.0,High,ST-T wave abnormality,106,No,1
+64,Male,typical_angina,98,221.0,Normal,ST-T wave abnormality,184,No,0
+55,Male,non_anginal,96,256.0,Normal,Left ventricular hypertrophy,110,No,1
+56,Male,typical_angina,101,273.0,Normal,Normal,107,No,1
+36,Female,atypical_angina,132,129.0,Normal,Left ventricular hypertrophy,185,No,0
+36,Male,typical_angina,95,203.0,Normal,Normal,129,No,1
+46,Female,asymptomatic,144,247.0,Normal,Normal,118,No,0
+49,Female,typical_angina,100,286.0,Normal,Normal,152,No,1
+41,Male,typical_angina,123,311.0,High,ST-T wave abnormality,90,No,1
+55,Male,asymptomatic,159,313.0,Normal,Left ventricular hypertrophy,189,Yes,1
+44,Male,asymptomatic,94,298.0,Normal,ST-T wave abnormality,125,No,1
+37,Male,asymptomatic,108,257.0,Normal,ST-T wave abnormality,111,No,0
+55,Male,atypical_angina,146,238.0,Normal,ST-T wave abnormality,181,No,1
+45,Male,asymptomatic,145,170.0,Normal,Left ventricular hypertrophy,112,No,0
+31,Male,atypical_angina,141,142.0,Normal,ST-T wave abnormality,99,No,1
+32,Male,atypical_angina,127,197.0,Normal,Normal,97,No,0
+29,Male,atypical_angina,114,239.0,Normal,Normal,181,Yes,0
+42,Female,asymptomatic,151,287.0,Normal,Normal,187,No,0
+36,Male,typical_angina,153,149.0,Normal,ST-T wave abnormality,102,No,1
+35,Male,non_anginal,152,276.0,Normal,Left ventricular hypertrophy,112,Yes,1
+58,Male,atypical_angina,127,282.0,Normal,ST-T wave abnormality,183,Yes,1
+53,Male,atypical_angina,134,316.0,Normal,Normal,108,No,1
+67,Male,asymptomatic,130,206.0,Normal,ST-T wave abnormality,140,No,1
+44,Female,asymptomatic,134,184.0,High,ST-T wave abnormality,113,Yes,0
+39,Male,atypical_angina,132,308.0,Normal,Left ventricular hypertrophy,111,No,1
+53,Male,atypical_angina,146,190.0,Normal,ST-T wave abnormality,186,No,0
+61,Female,atypical_angina,130,191.0,Normal,Left ventricular hypertrophy,191,No,0
+49,Male,non_anginal,112,308.0,Normal,Normal,147,No,1
+38,Male,atypical_angina,118,301.0,High,Normal,181,Yes,1
+37,Male,atypical_angina,157,209.0,Normal,Left ventricular hypertrophy,100,No,0
+29,Male,typical_angina,156,260.0,Normal,Left ventricular hypertrophy,105,No,1
+62,Male,non_anginal,111,176.0,Normal,Left ventricular hypertrophy,116,No,1
+59,Female,typical_angina,143,313.0,Normal,ST-T wave abnormality,161,Yes,1
+49,Male,asymptomatic,139,219.0,Normal,Normal,147,Yes,1
+52,Male,atypical_angina,159,,Normal,Left ventricular hypertrophy,124,Yes,1
+47,Female,asymptomatic,125,149.0,Normal,Normal,193,No,0
+49,Female,non_anginal,119,235.0,Normal,Left ventricular hypertrophy,178,No,0
+53,Male,typical_angina,146,182.0,Normal,Normal,177,Yes,1
+48,Male,typical_angina,129,212.0,Normal,ST-T wave abnormality,159,No,1
+54,Female,non_anginal,104,145.0,Normal,ST-T wave abnormality,165,No,0
+35,Male,atypical_angina,107,259.0,High,Left ventricular hypertrophy,180,No,1
+31,Male,asymptomatic,113,261.0,Normal,Left ventricular hypertrophy,137,No,1
+36,Male,non_anginal,133,,Normal,ST-T wave abnormality,146,No,0
+58,Female,typical_angina,105,185.0,High,ST-T wave abnormality,182,Yes,1
+39,Male,atypical_angina,126,140.0,Normal,ST-T wave abnormality,174,No,0
+36,Male,typical_angina,100,236.0,Normal,Normal,105,No,1
+65,Male,atypical_angina,110,241.0,Normal,ST-T wave abnormality,141,No,1
+45,Female,asymptomatic,155,264.0,Normal,ST-T wave abnormality,161,No,1
+36,Female,atypical_angina,150,172.0,Normal,ST-T wave abnormality,145,No,0
+58,Male,asymptomatic,153,151.0,High,Normal,140,No,1
+44,Female,asymptomatic,153,204.0,Normal,ST-T wave abnormality,171,Yes,1
+32,Male,typical_angina,102,190.0,Normal,Left ventricular hypertrophy,155,Yes,1
+49,Male,non_anginal,140,139.0,Normal,ST-T wave abnormality,143,No,0
+62,Male,non_anginal,112,243.0,Normal,Normal,108,No,1
+63,Male,asymptomatic,130,236.0,Normal,ST-T wave abnormality,155,Yes,1
+41,Male,non_anginal,142,278.0,Normal,Left ventricular hypertrophy,181,No,0
+55,Male,non_anginal,100,303.0,Normal,ST-T wave abnormality,115,No,0
+36,Female,typical_angina,109,227.0,Normal,ST-T wave abnormality,130,Yes,0
+57,Female,atypical_angina,150,163.0,Normal,ST-T wave abnormality,126,No,1
+44,Male,atypical_angina,133,233.0,Normal,ST-T wave abnormality,161,Yes,0
+33,Male,non_anginal,111,212.0,Normal,Normal,141,No,0
+65,Male,non_anginal,120,136.0,Normal,Left ventricular hypertrophy,92,No,1
+38,Male,typical_angina,120,197.0,Normal,Left ventricular hypertrophy,171,Yes,1
+43,Male,typical_angina,110,259.0,Normal,Normal,94,Yes,1
+49,Female,asymptomatic,98,260.0,Normal,Left ventricular hypertrophy,92,Yes,1
+62,Male,atypical_angina,133,249.0,Normal,ST-T wave abnormality,160,No,1
+50,Female,asymptomatic,140,140.0,Normal,Normal,134,No,0
+50,Female,typical_angina,125,229.0,Normal,ST-T wave abnormality,128,No,0
+37,Male,typical_angina,156,160.0,Normal,ST-T wave abnormality,108,No,0
+54,Male,typical_angina,123,269.0,Normal,Left ventricular hypertrophy,184,Yes,1
+41,Female,asymptomatic,111,198.0,Normal,Left ventricular hypertrophy,174,No,0
+46,Male,asymptomatic,96,265.0,High,ST-T wave abnormality,189,No,1
+29,Male,typical_angina,142,139.0,Normal,ST-T wave abnormality,99,No,0
+51,Male,atypical_angina,148,302.0,High,Normal,121,No,0
+61,Male,typical_angina,123,195.0,Normal,Normal,124,Yes,1
+59,Male,non_anginal,113,145.0,Normal,Normal,90,No,0
+49,Male,asymptomatic,109,154.0,Normal,ST-T wave abnormality,132,No,1
+51,Male,typical_angina,113,223.0,Normal,ST-T wave abnormality,158,Yes,1
+44,Male,typical_angina,115,265.0,Normal,ST-T wave abnormality,152,No,1
+55,Female,asymptomatic,115,255.0,Normal,Left ventricular hypertrophy,101,No,0
+65,Male,asymptomatic,131,265.0,Normal,ST-T wave abnormality,173,No,1
+66,Male,asymptomatic,130,311.0,Normal,ST-T wave abnormality,92,Yes,0
+42,Female,typical_angina,96,280.0,High,ST-T wave abnormality,179,No,0
+65,Male,asymptomatic,119,301.0,Normal,Left ventricular hypertrophy,177,Yes,1
+35,Female,asymptomatic,136,273.0,Normal,Normal,145,No,1
+40,Male,atypical_angina,152,224.0,Normal,ST-T wave abnormality,169,No,0
+56,Male,atypical_angina,101,207.0,High,ST-T wave abnormality,109,No,1
+31,Male,atypical_angina,150,292.0,Normal,ST-T wave abnormality,98,No,0
+50,Female,non_anginal,133,206.0,High,Left ventricular hypertrophy,173,Yes,1
+49,Male,asymptomatic,119,309.0,Normal,ST-T wave abnormality,123,No,1
+57,Male,asymptomatic,145,278.0,Normal,Normal,91,No,1
+48,Male,typical_angina,106,316.0,Normal,Left ventricular hypertrophy,102,No,1
+31,Male,non_anginal,120,213.0,Normal,Normal,173,No,0
+55,Male,atypical_angina,112,151.0,Normal,Normal,179,Yes,0
+49,Female,asymptomatic,156,169.0,High,ST-T wave abnormality,128,No,0
+61,Male,non_anginal,107,164.0,Normal,ST-T wave abnormality,105,No,1
+58,Male,atypical_angina,100,150.0,High,Left ventricular hypertrophy,142,No,0
+67,Male,typical_angina,154,260.0,Normal,Normal,125,No,0
+37,Male,atypical_angina,156,142.0,Normal,Left ventricular hypertrophy,104,No,0
+66,Male,non_anginal,123,241.0,Normal,Normal,130,No,0
+51,Male,non_anginal,125,163.0,Normal,ST-T wave abnormality,167,No,0
+51,Female,typical_angina,112,166.0,Normal,Left ventricular hypertrophy,155,No,0
+29,Male,asymptomatic,151,145.0,Normal,Left ventricular hypertrophy,192,Yes,1
+49,Male,typical_angina,130,291.0,Normal,Normal,154,No,0
+60,Male,asymptomatic,124,200.0,Normal,ST-T wave abnormality,139,Yes,0
+54,Female,non_anginal,121,219.0,Normal,ST-T wave abnormality,184,No,0
+61,Male,typical_angina,134,268.0,Normal,Normal,158,No,1
+37,Male,atypical_angina,133,204.0,High,Left ventricular hypertrophy,118,Yes,1
+45,Male,asymptomatic,158,192.0,Normal,ST-T wave abnormality,147,No,0
+34,Female,asymptomatic,138,200.0,High,ST-T wave abnormality,165,Yes,0
+35,Male,typical_angina,103,224.0,Normal,Normal,176,No,0
+35,Male,typical_angina,101,211.0,Normal,ST-T wave abnormality,176,No,0
+65,Male,typical_angina,100,271.0,High,ST-T wave abnormality,168,No,1
+33,Male,asymptomatic,102,298.0,High,Left ventricular hypertrophy,103,No,1
+61,Male,non_anginal,117,187.0,Normal,Normal,95,No,0
+38,Female,non_anginal,146,250.0,Normal,Normal,158,No,0
+45,Male,atypical_angina,120,177.0,Normal,Normal,149,Yes,0
+56,Male,atypical_angina,121,144.0,Normal,ST-T wave abnormality,93,Yes,1
+50,Female,non_anginal,134,171.0,Normal,Left ventricular hypertrophy,132,No,0
+49,Female,typical_angina,112,,Normal,Normal,160,Yes,1
+60,Male,typical_angina,108,270.0,Normal,Left ventricular hypertrophy,155,Yes,1
+60,Male,asymptomatic,105,243.0,High,Left ventricular hypertrophy,136,No,1
+64,Male,asymptomatic,123,308.0,Normal,ST-T wave abnormality,103,Yes,1
+59,Male,atypical_angina,102,172.0,Normal,Normal,117,Yes,1
+34,Female,asymptomatic,129,318.0,Normal,Left ventricular hypertrophy,98,No,1
+49,Male,asymptomatic,124,160.0,Normal,ST-T wave abnormality,118,No,1
+63,Male,atypical_angina,117,262.0,Normal,Normal,177,No,1
+42,Male,asymptomatic,155,139.0,Normal,Left ventricular hypertrophy,124,Yes,1
+51,Male,non_anginal,97,311.0,High,ST-T wave abnormality,107,Yes,1
+52,Female,asymptomatic,118,268.0,Normal,ST-T wave abnormality,100,No,1
+58,Male,non_anginal,136,208.0,Normal,ST-T wave abnormality,184,Yes,0
+38,Female,typical_angina,135,236.0,High,ST-T wave abnormality,151,No,0
+33,Male,non_anginal,108,213.0,Normal,ST-T wave abnormality,138,Yes,1
+58,Female,atypical_angina,123,232.0,High,Left ventricular hypertrophy,138,Yes,0
+35,Male,asymptomatic,103,175.0,Normal,ST-T wave abnormality,141,Yes,1
+34,Male,asymptomatic,149,180.0,Normal,ST-T wave abnormality,96,No,0
+36,Male,typical_angina,96,317.0,Normal,Normal,120,No,1
+54,Male,typical_angina,144,165.0,Normal,ST-T wave abnormality,187,No,0
+46,Male,atypical_angina,148,168.0,Normal,Normal,142,No,1
+64,Female,typical_angina,94,209.0,Normal,Normal,103,Yes,1
+54,Male,asymptomatic,101,,Normal,ST-T wave abnormality,115,No,1
+64,Male,atypical_angina,100,227.0,Normal,Left ventricular hypertrophy,112,No,1
+32,Female,asymptomatic,101,143.0,High,Normal,111,No,0
+41,Male,typical_angina,139,293.0,Normal,Normal,173,No,0
+52,Male,non_anginal,94,267.0,Normal,Normal,115,No,1
+59,Male,atypical_angina,159,146.0,Normal,Normal,147,No,1
+50,Male,non_anginal,152,146.0,Normal,Normal,92,No,1
+46,Male,asymptomatic,105,264.0,Normal,ST-T wave abnormality,151,No,0
+62,Female,asymptomatic,124,170.0,Normal,Left ventricular hypertrophy,168,No,0
+51,Female,asymptomatic,144,288.0,Normal,Left ventricular hypertrophy,99,No,1
+67,Male,asymptomatic,111,235.0,Normal,Normal,124,No,1
+65,Male,typical_angina,100,289.0,Normal,ST-T wave abnormality,102,No,1
+29,Male,atypical_angina,139,297.0,Normal,Normal,142,No,1
+48,Male,atypical_angina,108,262.0,Normal,ST-T wave abnormality,97,No,1
+53,Female,asymptomatic,117,127.0,Normal,Left ventricular hypertrophy,94,Yes,1
+34,Male,atypical_angina,126,208.0,Normal,Left ventricular hypertrophy,161,No,0
+58,Male,typical_angina,141,287.0,Normal,Left ventricular hypertrophy,111,No,1
+48,Male,atypical_angina,102,189.0,Normal,ST-T wave abnormality,123,No,1
+37,Male,asymptomatic,135,179.0,Normal,Normal,94,No,1
+46,Female,atypical_angina,124,198.0,Normal,Left ventricular hypertrophy,114,No,1
+31,Male,non_anginal,157,252.0,Normal,Normal,184,Yes,1
+64,Female,asymptomatic,156,246.0,High,Normal,166,No,0
+34,Female,typical_angina,94,234.0,Normal,Left ventricular hypertrophy,137,Yes,1
+66,Female,asymptomatic,126,,High,Normal,144,No,1
+29,Female,non_anginal,102,162.0,Normal,Normal,99,No,1
+47,Male,non_anginal,98,144.0,Normal,Normal,95,No,1
+66,Male,asymptomatic,147,216.0,Normal,ST-T wave abnormality,172,No,0
+56,Male,non_anginal,104,180.0,Normal,ST-T wave abnormality,121,No,0
+37,Male,asymptomatic,151,211.0,Normal,Left ventricular hypertrophy,157,No,0
+38,Male,atypical_angina,124,272.0,Normal,Left ventricular hypertrophy,118,No,1
+52,Female,non_anginal,136,197.0,High,ST-T wave abnormality,119,No,1
+54,Male,non_anginal,126,237.0,High,ST-T wave abnormality,116,Yes,1
+36,Female,typical_angina,122,186.0,High,Normal,120,No,1
+33,Female,asymptomatic,96,151.0,Normal,Left ventricular hypertrophy,147,No,0
+41,Female,atypical_angina,149,167.0,Normal,Left ventricular hypertrophy,100,No,0
+50,Female,non_anginal,146,,Normal,ST-T wave abnormality,124,Yes,1
+62,Female,atypical_angina,158,196.0,Normal,ST-T wave abnormality,134,Yes,1
+53,Male,atypical_angina,108,251.0,Normal,ST-T wave abnormality,187,No,1
+51,Female,atypical_angina,97,226.0,Normal,Normal,124,Yes,1
+49,Male,non_anginal,126,172.0,High,Normal,128,No,0
+31,Male,non_anginal,116,276.0,Normal,Normal,163,No,1
+36,Male,atypical_angina,140,247.0,Normal,ST-T wave abnormality,183,No,1
+67,Male,typical_angina,155,174.0,Normal,Left ventricular hypertrophy,163,Yes,1
+67,Male,atypical_angina,155,241.0,Normal,Left ventricular hypertrophy,185,Yes,0
+50,Male,typical_angina,106,281.0,Normal,Normal,185,No,1
+39,Male,non_anginal,133,160.0,Normal,Normal,136,No,0
+51,Male,atypical_angina,128,221.0,Normal,Left ventricular hypertrophy,151,Yes,1
+44,Male,atypical_angina,119,199.0,Normal,ST-T wave abnormality,141,Yes,1
+56,Male,typical_angina,144,,Normal,Normal,177,No,0
+63,Male,atypical_angina,97,254.0,Normal,ST-T wave abnormality,159,Yes,1
+57,Male,asymptomatic,137,303.0,Normal,ST-T wave abnormality,115,Yes,1
+66,Female,non_anginal,122,193.0,Normal,ST-T wave abnormality,121,No,0
+34,Female,asymptomatic,134,162.0,Normal,Left ventricular hypertrophy,166,No,0
+42,Female,typical_angina,154,313.0,High,Left ventricular hypertrophy,136,Yes,1
+57,Male,asymptomatic,148,195.0,Normal,ST-T wave abnormality,110,Yes,1
+56,Male,non_anginal,95,281.0,High,Left ventricular hypertrophy,134,No,1
+38,Male,typical_angina,155,210.0,Normal,ST-T wave abnormality,149,Yes,0
+32,Male,typical_angina,142,295.0,Normal,Left ventricular hypertrophy,128,Yes,1
+52,Female,typical_angina,158,146.0,Normal,ST-T wave abnormality,149,No,0
+30,Male,atypical_angina,121,211.0,High,Left ventricular hypertrophy,92,No,1
+57,Male,typical_angina,141,199.0,Normal,Normal,183,Yes,0
+53,Male,asymptomatic,109,206.0,Normal,Normal,149,Yes,1
+59,Female,typical_angina,107,244.0,High,ST-T wave abnormality,151,Yes,1
+43,Female,non_anginal,144,145.0,High,ST-T wave abnormality,118,No,1
+66,Male,non_anginal,155,151.0,Normal,ST-T wave abnormality,128,Yes,1
+61,Male,asymptomatic,117,226.0,Normal,ST-T wave abnormality,90,No,1
+36,Male,typical_angina,122,244.0,Normal,Normal,182,Yes,1
+44,Male,asymptomatic,123,211.0,Normal,Normal,114,No,0
+66,Male,atypical_angina,153,292.0,Normal,Normal,164,Yes,0
+62,Male,asymptomatic,143,196.0,Normal,Normal,109,No,1
+34,Female,asymptomatic,132,182.0,Normal,Normal,161,No,0
+67,Male,typical_angina,144,166.0,Normal,Normal,91,No,1
+51,Male,typical_angina,109,141.0,High,ST-T wave abnormality,103,No,0
+49,Male,non_anginal,107,148.0,Normal,Normal,157,Yes,1
+63,Male,atypical_angina,150,256.0,Normal,ST-T wave abnormality,183,No,1
+57,Male,atypical_angina,142,130.0,Normal,Left ventricular hypertrophy,186,No,0
+63,Male,asymptomatic,124,268.0,Normal,Left ventricular hypertrophy,187,Yes,1
+30,Male,typical_angina,137,279.0,Normal,Left ventricular hypertrophy,146,No,1
+61,Male,atypical_angina,140,139.0,Normal,Left ventricular hypertrophy,159,No,0
+54,Female,atypical_angina,138,167.0,Normal,ST-T wave abnormality,174,No,0
+60,Female,asymptomatic,145,239.0,High,Normal,165,No,0
+46,Female,non_anginal,158,286.0,Normal,Normal,192,No,0
+62,Male,typical_angina,123,279.0,Normal,Normal,179,No,0
+58,Female,atypical_angina,118,273.0,Normal,ST-T wave abnormality,115,Yes,0
+51,Male,non_anginal,109,272.0,Normal,Normal,137,No,1
+48,Male,typical_angina,147,164.0,Normal,ST-T wave abnormality,99,No,1
+51,Male,asymptomatic,104,174.0,Normal,Left ventricular hypertrophy,118,Yes,0
+36,Male,non_anginal,145,194.0,Normal,Left ventricular hypertrophy,135,Yes,1
+42,Male,non_anginal,136,273.0,Normal,ST-T wave abnormality,120,No,1
+51,Female,asymptomatic,110,234.0,Normal,Left ventricular hypertrophy,106,No,1
+42,Male,typical_angina,151,226.0,Normal,ST-T wave abnormality,96,No,1
+30,Female,typical_angina,109,274.0,High,Left ventricular hypertrophy,118,Yes,1
+32,Female,atypical_angina,111,241.0,Normal,ST-T wave abnormality,192,No,0
+52,Male,non_anginal,150,206.0,Normal,Left ventricular hypertrophy,114,No,0
+64,Male,typical_angina,157,134.0,Normal,ST-T wave abnormality,115,No,0
+37,Female,non_anginal,155,317.0,Normal,ST-T wave abnormality,100,No,1
+44,Female,asymptomatic,109,178.0,Normal,Left ventricular hypertrophy,92,No,0
+60,Male,typical_angina,152,225.0,Normal,ST-T wave abnormality,107,No,1
+60,Male,atypical_angina,125,234.0,Normal,Left ventricular hypertrophy,160,No,1
+55,Female,asymptomatic,151,298.0,Normal,Normal,116,Yes,1
+43,Female,typical_angina,130,220.0,Normal,Left ventricular hypertrophy,125,No,1
+32,Male,typical_angina,112,278.0,Normal,Left ventricular hypertrophy,170,Yes,1
+64,Male,typical_angina,117,149.0,Normal,Normal,96,No,1
+53,Female,typical_angina,146,238.0,Normal,Normal,178,Yes,0
+43,Female,non_anginal,98,295.0,Normal,Left ventricular hypertrophy,129,No,1
+40,Male,atypical_angina,97,151.0,Normal,Normal,176,No,0
+35,Male,non_anginal,134,158.0,High,Left ventricular hypertrophy,123,No,0
+64,Male,typical_angina,158,291.0,Normal,Left ventricular hypertrophy,111,Yes,1
+52,Female,asymptomatic,107,178.0,Normal,Normal,152,No,0
+34,Female,non_anginal,136,149.0,Normal,ST-T wave abnormality,183,No,0
+59,Female,atypical_angina,132,192.0,High,ST-T wave abnormality,164,Yes,1
+49,Male,atypical_angina,150,213.0,Normal,Left ventricular hypertrophy,130,No,1
+39,Male,typical_angina,125,283.0,Normal,Normal,185,Yes,1
+44,Male,non_anginal,122,130.0,Normal,Normal,103,Yes,0
+42,Male,typical_angina,136,304.0,Normal,ST-T wave abnormality,137,No,0
+53,Female,typical_angina,94,178.0,Normal,ST-T wave abnormality,100,No,0
+42,Male,atypical_angina,143,300.0,Normal,Left ventricular hypertrophy,107,No,1
+66,Female,atypical_angina,119,247.0,Normal,Left ventricular hypertrophy,170,No,1
+46,Female,non_anginal,137,199.0,Normal,Left ventricular hypertrophy,165,No,0
+42,Female,asymptomatic,145,237.0,High,Normal,157,Yes,1
+52,Male,atypical_angina,98,259.0,Normal,ST-T wave abnormality,117,No,1
+36,Male,typical_angina,123,170.0,Normal,Left ventricular hypertrophy,165,Yes,0
+53,Male,typical_angina,108,289.0,High,Normal,97,No,1
+62,Male,asymptomatic,130,140.0,Normal,Left ventricular hypertrophy,139,Yes,0
+56,Male,non_anginal,155,206.0,Normal,Normal,184,No,0
+52,Male,typical_angina,154,298.0,Normal,ST-T wave abnormality,134,No,1
+46,Female,non_anginal,113,132.0,Normal,Left ventricular hypertrophy,188,No,0
+62,Male,atypical_angina,119,273.0,Normal,Left ventricular hypertrophy,159,No,1
+31,Female,atypical_angina,127,210.0,Normal,ST-T wave abnormality,107,No,0
+40,Female,non_anginal,96,198.0,Normal,Normal,187,No,0
+64,Male,typical_angina,158,199.0,Normal,ST-T wave abnormality,178,No,1
+33,Male,typical_angina,137,192.0,Normal,ST-T wave abnormality,147,No,0
+47,Female,typical_angina,125,153.0,Normal,Left ventricular hypertrophy,115,No,1
+40,Male,atypical_angina,158,170.0,Normal,Left ventricular hypertrophy,168,No,0
+55,Female,typical_angina,155,161.0,Normal,Left ventricular hypertrophy,193,No,1
+45,Female,atypical_angina,146,153.0,Normal,Normal,94,Yes,0
+56,Male,typical_angina,99,163.0,High,ST-T wave abnormality,126,No,1
+50,Male,atypical_angina,137,258.0,Normal,Normal,122,Yes,1
+38,Female,asymptomatic,157,210.0,Normal,ST-T wave abnormality,121,No,0
+34,Male,non_anginal,118,313.0,Normal,Left ventricular hypertrophy,91,No,0
+45,Male,non_anginal,107,236.0,Normal,Normal,170,No,0
+40,Male,non_anginal,115,227.0,High,Left ventricular hypertrophy,120,No,1
+34,Male,asymptomatic,135,178.0,Normal,Left ventricular hypertrophy,142,No,0
+50,Male,asymptomatic,103,232.0,Normal,ST-T wave abnormality,173,No,1
+44,Male,typical_angina,98,287.0,High,Normal,122,No,1
+32,Male,typical_angina,97,208.0,Normal,Left ventricular hypertrophy,147,No,0
+53,Male,typical_angina,114,182.0,Normal,Normal,178,Yes,1
+61,Male,typical_angina,105,280.0,Normal,Normal,133,Yes,1
+29,Male,atypical_angina,107,154.0,Normal,ST-T wave abnormality,148,No,0
+43,Male,non_anginal,102,310.0,Normal,Left ventricular hypertrophy,138,No,1
+45,Male,asymptomatic,143,159.0,Normal,ST-T wave abnormality,182,No,0
+47,Female,non_anginal,140,279.0,Normal,ST-T wave abnormality,192,No,0
+47,Male,non_anginal,111,258.0,Normal,Normal,98,Yes,1
+48,Male,asymptomatic,98,315.0,High,Normal,110,Yes,1
+29,Male,atypical_angina,105,181.0,Normal,Left ventricular hypertrophy,134,No,0
+51,Male,non_anginal,126,181.0,Normal,ST-T wave abnormality,142,Yes,1
+44,Male,non_anginal,119,195.0,Normal,Normal,186,No,1
+52,Female,typical_angina,147,228.0,Normal,Left ventricular hypertrophy,182,No,0
+48,Male,asymptomatic,98,141.0,Normal,Left ventricular hypertrophy,177,No,0
+43,Female,atypical_angina,96,200.0,Normal,Left ventricular hypertrophy,155,Yes,1
+52,Male,asymptomatic,145,283.0,Normal,Left ventricular hypertrophy,172,No,0
+65,Male,typical_angina,156,217.0,High,Normal,132,Yes,1
+61,Male,non_anginal,137,207.0,Normal,Normal,169,Yes,1
+60,Male,atypical_angina,155,208.0,High,Normal,126,No,0
+59,Male,atypical_angina,145,143.0,High,Normal,92,No,1
+43,Male,asymptomatic,120,224.0,Normal,Normal,111,Yes,1
+29,Male,atypical_angina,156,275.0,Normal,ST-T wave abnormality,108,Yes,1
+40,Male,typical_angina,133,179.0,Normal,Normal,146,No,0
+63,Male,typical_angina,153,301.0,High,ST-T wave abnormality,115,No,1
+65,Female,atypical_angina,110,159.0,Normal,ST-T wave abnormality,121,Yes,1
+58,Female,typical_angina,118,274.0,Normal,ST-T wave abnormality,105,No,1
+54,Male,asymptomatic,97,172.0,Normal,Normal,108,No,0
+39,Male,non_anginal,94,296.0,Normal,Normal,142,Yes,1
+60,Male,atypical_angina,122,164.0,Normal,ST-T wave abnormality,124,No,1
+30,Female,non_anginal,136,165.0,Normal,Normal,130,No,0
+38,Male,non_anginal,135,,Normal,Normal,124,No,0
+50,Male,typical_angina,152,227.0,Normal,Normal,183,No,0
+37,Male,asymptomatic,146,310.0,Normal,ST-T wave abnormality,96,No,1
+58,Male,asymptomatic,117,264.0,Normal,ST-T wave abnormality,110,Yes,1
+53,Male,asymptomatic,110,237.0,High,Normal,95,No,0
+49,Male,atypical_angina,123,298.0,High,Left ventricular hypertrophy,108,No,1
+46,Female,non_anginal,101,151.0,Normal,Left ventricular hypertrophy,164,No,1
+48,Male,typical_angina,152,189.0,Normal,Normal,173,No,0
+44,Male,asymptomatic,140,285.0,Normal,Normal,164,No,0
+67,Male,atypical_angina,132,315.0,Normal,ST-T wave abnormality,170,No,1
+63,Male,typical_angina,107,315.0,Normal,Normal,150,Yes,1
+57,Male,asymptomatic,95,151.0,Normal,ST-T wave abnormality,144,No,1
+58,Male,non_anginal,130,282.0,Normal,Normal,100,No,1
+31,Male,asymptomatic,125,165.0,Normal,Normal,164,No,0
+60,Male,non_anginal,126,176.0,Normal,ST-T wave abnormality,175,Yes,1
+42,Male,atypical_angina,157,217.0,Normal,Left ventricular hypertrophy,189,No,0
+54,Male,asymptomatic,124,317.0,Normal,ST-T wave abnormality,147,No,1
+33,Male,non_anginal,112,200.0,Normal,ST-T wave abnormality,115,No,1
+56,Male,non_anginal,153,187.0,Normal,Normal,117,No,0
+36,Male,non_anginal,127,277.0,Normal,Left ventricular hypertrophy,90,No,0
+61,Male,atypical_angina,156,237.0,High,Left ventricular hypertrophy,166,Yes,1
+64,Male,asymptomatic,139,306.0,High,ST-T wave abnormality,114,Yes,1
+41,Female,asymptomatic,128,195.0,Normal,Left ventricular hypertrophy,190,Yes,1
+48,Male,non_anginal,145,231.0,Normal,Normal,153,Yes,1
+46,Male,non_anginal,159,160.0,Normal,Normal,106,No,1
+48,Male,asymptomatic,114,309.0,Normal,Normal,152,No,1
+61,Male,typical_angina,152,164.0,Normal,ST-T wave abnormality,152,Yes,1
+49,Female,typical_angina,138,278.0,Normal,ST-T wave abnormality,162,No,1
+52,Female,non_anginal,153,319.0,Normal,ST-T wave abnormality,149,No,1
+56,Male,non_anginal,103,253.0,Normal,Normal,174,No,1
+33,Female,typical_angina,110,319.0,Normal,Left ventricular hypertrophy,118,No,0
+58,Female,asymptomatic,155,218.0,Normal,Normal,168,No,0
+52,Male,asymptomatic,137,143.0,Normal,Left ventricular hypertrophy,174,Yes,1
+67,Female,atypical_angina,113,184.0,Normal,Left ventricular hypertrophy,156,Yes,1
+42,Female,asymptomatic,118,244.0,High,Normal,173,Yes,1
+64,Male,typical_angina,117,241.0,Normal,Normal,188,No,1
+64,Male,non_anginal,159,220.0,High,ST-T wave abnormality,179,No,1
+54,Female,asymptomatic,157,166.0,Normal,Left ventricular hypertrophy,131,No,0
+41,Female,asymptomatic,98,295.0,High,Left ventricular hypertrophy,186,No,0
+49,Male,atypical_angina,148,245.0,Normal,Left ventricular hypertrophy,189,No,1
+54,Female,atypical_angina,95,231.0,Normal,ST-T wave abnormality,179,Yes,0
+62,Male,typical_angina,158,200.0,Normal,Normal,133,Yes,1
+42,Female,non_anginal,146,230.0,Normal,ST-T wave abnormality,140,No,1
+49,Female,asymptomatic,106,138.0,Normal,Normal,179,No,0
+47,Female,atypical_angina,116,176.0,High,Left ventricular hypertrophy,90,Yes,1
+40,Male,asymptomatic,116,150.0,Normal,ST-T wave abnormality,164,Yes,1
+64,Male,asymptomatic,135,156.0,High,ST-T wave abnormality,145,No,0
+58,Female,typical_angina,147,255.0,Normal,Normal,130,Yes,1
+61,Female,non_anginal,96,255.0,High,ST-T wave abnormality,159,Yes,0
+51,Female,non_anginal,97,203.0,Normal,Left ventricular hypertrophy,168,No,0
+41,Male,atypical_angina,113,258.0,Normal,Left ventricular hypertrophy,145,Yes,1
+56,Male,non_anginal,101,249.0,Normal,Normal,102,Yes,1
+56,Female,typical_angina,127,200.0,Normal,Normal,109,Yes,1
+47,Male,non_anginal,98,233.0,Normal,ST-T wave abnormality,133,No,1
+65,Female,typical_angina,124,285.0,Normal,ST-T wave abnormality,189,No,0
+59,Male,asymptomatic,140,255.0,Normal,ST-T wave abnormality,167,No,0
+67,Male,atypical_angina,137,157.0,Normal,Left ventricular hypertrophy,149,No,0
+45,Female,typical_angina,129,212.0,Normal,Normal,106,Yes,0
+56,Male,atypical_angina,116,247.0,High,Normal,191,No,0
+32,Female,non_anginal,148,210.0,Normal,ST-T wave abnormality,190,Yes,0
+34,Male,typical_angina,126,318.0,Normal,Left ventricular hypertrophy,90,No,1
+47,Male,typical_angina,152,169.0,Normal,Left ventricular hypertrophy,96,Yes,1
+51,Male,atypical_angina,123,179.0,Normal,Left ventricular hypertrophy,150,No,1
+34,Female,asymptomatic,130,224.0,Normal,ST-T wave abnormality,138,No,0
+52,Female,atypical_angina,130,165.0,High,Normal,173,No,0
+50,Male,atypical_angina,127,199.0,Normal,ST-T wave abnormality,97,No,1
+49,Male,asymptomatic,155,288.0,Normal,ST-T wave abnormality,154,No,1
+42,Male,non_anginal,118,275.0,Normal,ST-T wave abnormality,99,No,1
+52,Male,typical_angina,115,242.0,Normal,ST-T wave abnormality,97,No,1
+53,Female,asymptomatic,147,150.0,High,ST-T wave abnormality,156,No,1
+45,Female,atypical_angina,146,147.0,Normal,Normal,100,No,1
+63,Male,asymptomatic,144,274.0,Normal,Left ventricular hypertrophy,142,Yes,1
+45,Female,non_anginal,96,198.0,Normal,ST-T wave abnormality,166,No,1
+56,Female,asymptomatic,129,209.0,Normal,Normal,153,No,0
+30,Male,non_anginal,115,194.0,Normal,ST-T wave abnormality,120,Yes,1
+62,Male,non_anginal,97,187.0,Normal,Normal,188,Yes,0
+29,Male,typical_angina,134,263.0,Normal,Normal,115,No,1
+31,Male,non_anginal,98,153.0,High,Normal,133,No,1
+50,Male,non_anginal,116,189.0,High,ST-T wave abnormality,170,Yes,0
+32,Male,typical_angina,136,307.0,Normal,Normal,161,No,1
+43,Male,asymptomatic,159,202.0,Normal,Left ventricular hypertrophy,133,No,1
+64,Female,typical_angina,159,133.0,Normal,Normal,183,No,0
+67,Male,atypical_angina,148,165.0,Normal,Left ventricular hypertrophy,124,Yes,1
+40,Male,atypical_angina,133,170.0,Normal,Left ventricular hypertrophy,183,No,1
+65,Male,typical_angina,122,208.0,Normal,Normal,158,Yes,1
+35,Male,typical_angina,149,312.0,Normal,Left ventricular hypertrophy,143,No,0
+59,Male,asymptomatic,101,276.0,Normal,Left ventricular hypertrophy,121,Yes,1
+33,Male,non_anginal,121,205.0,Normal,Left ventricular hypertrophy,111,Yes,1
+55,Male,atypical_angina,121,127.0,Normal,ST-T wave abnormality,117,Yes,0
+53,Male,asymptomatic,96,212.0,Normal,Normal,102,No,1
+45,Female,asymptomatic,121,264.0,Normal,Left ventricular hypertrophy,152,No,0
+56,Male,non_anginal,134,186.0,Normal,Left ventricular hypertrophy,144,Yes,1
+55,Male,non_anginal,119,131.0,Normal,ST-T wave abnormality,132,No,0
+54,Male,asymptomatic,119,283.0,Normal,Normal,185,No,1
+57,Male,atypical_angina,114,243.0,Normal,ST-T wave abnormality,142,No,0
+55,Male,asymptomatic,150,194.0,Normal,Left ventricular hypertrophy,150,Yes,1
+45,Female,atypical_angina,146,237.0,High,Normal,157,No,1
+66,Male,non_anginal,138,301.0,Normal,Normal,146,Yes,1
+44,Female,typical_angina,109,238.0,Normal,Normal,178,No,0
+37,Male,atypical_angina,151,196.0,Normal,ST-T wave abnormality,166,No,0
+60,Female,asymptomatic,98,138.0,Normal,Normal,188,No,0
+29,Female,asymptomatic,147,207.0,Normal,Left ventricular hypertrophy,158,No,0
+37,Male,atypical_angina,132,135.0,Normal,Left ventricular hypertrophy,95,No,1
+35,Male,asymptomatic,146,213.0,Normal,Normal,117,Yes,1
+65,Female,typical_angina,96,232.0,Normal,Normal,162,No,0
+34,Male,typical_angina,142,182.0,Normal,Normal,192,Yes,0
+65,Female,non_anginal,137,260.0,Normal,ST-T wave abnormality,139,No,0
+67,Male,typical_angina,134,241.0,Normal,ST-T wave abnormality,95,No,1
+32,Male,typical_angina,123,197.0,Normal,ST-T wave abnormality,163,Yes,0
+65,Male,non_anginal,102,236.0,Normal,ST-T wave abnormality,141,No,1
+38,Male,non_anginal,130,164.0,Normal,Left ventricular hypertrophy,125,No,1
+38,Male,asymptomatic,154,176.0,Normal,ST-T wave abnormality,115,Yes,0
+63,Female,atypical_angina,129,220.0,Normal,Normal,156,No,0
+36,Male,asymptomatic,118,270.0,Normal,Normal,90,No,1
+51,Female,typical_angina,138,272.0,Normal,ST-T wave abnormality,143,Yes,1
+35,Male,atypical_angina,120,173.0,Normal,Left ventricular hypertrophy,110,No,0
+30,Female,typical_angina,102,261.0,Normal,Left ventricular hypertrophy,184,No,0
+66,Male,typical_angina,121,236.0,Normal,Left ventricular hypertrophy,167,Yes,1
+48,Male,typical_angina,131,207.0,Normal,ST-T wave abnormality,116,No,0
+59,Female,typical_angina,99,152.0,Normal,ST-T wave abnormality,175,No,0
+58,Male,asymptomatic,138,242.0,Normal,ST-T wave abnormality,179,No,1
+53,Female,typical_angina,140,158.0,High,ST-T wave abnormality,101,No,0
+38,Female,typical_angina,141,232.0,Normal,Normal,130,No,1
+45,Male,non_anginal,119,130.0,Normal,Normal,194,Yes,0
+37,Male,asymptomatic,139,220.0,Normal,Left ventricular hypertrophy,163,Yes,0
+60,Female,asymptomatic,101,217.0,Normal,Left ventricular hypertrophy,145,No,0
+52,Female,asymptomatic,99,278.0,Normal,ST-T wave abnormality,179,No,0
+44,Female,typical_angina,112,178.0,High,ST-T wave abnormality,191,No,0
+40,Male,asymptomatic,146,284.0,Normal,Left ventricular hypertrophy,126,Yes,0
+63,Male,atypical_angina,107,292.0,Normal,ST-T wave abnormality,137,Yes,1
+45,Male,typical_angina,106,130.0,Normal,Normal,101,No,0
+57,Male,atypical_angina,150,299.0,Normal,Left ventricular hypertrophy,127,Yes,0
+64,Male,asymptomatic,135,255.0,Normal,Left ventricular hypertrophy,123,No,1
+63,Male,typical_angina,121,228.0,Normal,Normal,92,Yes,1
+32,Male,asymptomatic,116,317.0,Normal,ST-T wave abnormality,106,No,1
+35,Male,typical_angina,116,196.0,Normal,Left ventricular hypertrophy,154,No,0
+47,Male,asymptomatic,144,277.0,Normal,ST-T wave abnormality,135,Yes,1
+56,Male,atypical_angina,126,169.0,Normal,Normal,151,Yes,1
+50,Female,asymptomatic,132,176.0,Normal,ST-T wave abnormality,118,No,0
+49,Female,non_anginal,153,150.0,High,Left ventricular hypertrophy,121,Yes,1
+33,Female,non_anginal,107,144.0,Normal,Normal,104,No,0
+60,Male,typical_angina,141,131.0,High,ST-T wave abnormality,122,No,1
+29,Female,non_anginal,133,142.0,Normal,Normal,136,No,0
+48,Female,non_anginal,157,267.0,Normal,Normal,142,No,0
+56,Male,non_anginal,146,145.0,Normal,Left ventricular hypertrophy,168,Yes,1
+65,Male,typical_angina,137,206.0,High,ST-T wave abnormality,190,No,0
+40,Female,typical_angina,138,200.0,Normal,ST-T wave abnormality,181,No,1
+46,Male,asymptomatic,109,288.0,Normal,Normal,163,No,0
+33,Male,typical_angina,156,273.0,Normal,ST-T wave abnormality,129,Yes,1
+59,Male,asymptomatic,99,287.0,Normal,Normal,178,No,1
+30,Male,atypical_angina,118,305.0,Normal,Normal,160,No,1
+37,Male,asymptomatic,154,270.0,High,Left ventricular hypertrophy,134,No,1
+30,Female,asymptomatic,137,223.0,Normal,Normal,156,Yes,0
+46,Female,atypical_angina,149,217.0,Normal,Left ventricular hypertrophy,157,No,0
+63,Male,typical_angina,101,212.0,High,ST-T wave abnormality,180,No,0
+53,Female,non_anginal,131,250.0,Normal,ST-T wave abnormality,145,No,1
+44,Male,atypical_angina,150,195.0,Normal,Left ventricular hypertrophy,184,Yes,1
+48,Male,non_anginal,157,130.0,Normal,Normal,188,No,0
+32,Male,non_anginal,133,220.0,Normal,Normal,95,No,1
+60,Male,typical_angina,128,196.0,Normal,Left ventricular hypertrophy,156,No,0
+48,Male,asymptomatic,130,261.0,Normal,ST-T wave abnormality,174,No,0
+67,Male,asymptomatic,117,187.0,Normal,ST-T wave abnormality,168,No,1
+43,Female,typical_angina,114,316.0,Normal,Normal,129,Yes,1
+46,Male,atypical_angina,95,258.0,High,Left ventricular hypertrophy,107,No,1
+35,Male,atypical_angina,104,223.0,Normal,Left ventricular hypertrophy,111,Yes,0
+31,Female,non_anginal,152,177.0,Normal,Left ventricular hypertrophy,150,No,0
+36,Male,asymptomatic,130,203.0,Normal,Normal,145,Yes,0
+57,Male,asymptomatic,144,283.0,Normal,ST-T wave abnormality,161,No,1
+36,Female,typical_angina,110,187.0,Normal,Normal,152,No,1
+29,Male,typical_angina,138,199.0,High,ST-T wave abnormality,193,No,0
+49,Female,typical_angina,142,221.0,Normal,Left ventricular hypertrophy,128,No,1
+67,Male,asymptomatic,122,139.0,Normal,Left ventricular hypertrophy,98,Yes,0
+30,Male,asymptomatic,105,199.0,Normal,ST-T wave abnormality,159,No,0
+62,Male,asymptomatic,103,246.0,Normal,Left ventricular hypertrophy,136,No,1
+49,Female,asymptomatic,117,308.0,Normal,Normal,190,Yes,1
+61,Female,typical_angina,112,264.0,High,Normal,147,No,1
+67,Female,asymptomatic,131,152.0,Normal,Left ventricular hypertrophy,169,No,0
+35,Male,asymptomatic,158,128.0,Normal,Normal,146,No,1
+43,Male,asymptomatic,115,299.0,Normal,Normal,182,No,1
+37,Female,asymptomatic,130,137.0,Normal,Left ventricular hypertrophy,120,No,0
+58,Male,asymptomatic,143,242.0,High,Normal,143,Yes,1
+45,Male,non_anginal,146,138.0,Normal,Normal,128,No,1
+66,Female,atypical_angina,129,162.0,Normal,Normal,154,No,0
+67,Male,atypical_angina,101,258.0,Normal,ST-T wave abnormality,150,No,0
+49,Male,atypical_angina,104,309.0,Normal,Normal,125,No,0
+31,Male,atypical_angina,115,316.0,Normal,Normal,95,No,1
+65,Female,non_anginal,153,149.0,Normal,Left ventricular hypertrophy,104,No,1
+45,Male,non_anginal,111,300.0,Normal,Left ventricular hypertrophy,110,Yes,1
+45,Male,atypical_angina,108,285.0,Normal,Left ventricular hypertrophy,159,No,1
+39,Male,asymptomatic,111,290.0,Normal,Left ventricular hypertrophy,91,No,1
+38,Male,non_anginal,145,131.0,Normal,Left ventricular hypertrophy,112,No,1
+29,Female,atypical_angina,108,310.0,Normal,Left ventricular hypertrophy,129,Yes,1
+38,Male,atypical_angina,141,269.0,Normal,Left ventricular hypertrophy,119,No,1
+53,Female,typical_angina,111,294.0,High,Left ventricular hypertrophy,115,No,1
+44,Female,typical_angina,121,252.0,Normal,Normal,149,No,1
+66,Male,non_anginal,129,245.0,Normal,Normal,132,No,1
+60,Female,typical_angina,153,197.0,Normal,Normal,177,No,0
+53,Female,typical_angina,113,257.0,Normal,Normal,126,No,1
+41,Female,non_anginal,135,157.0,Normal,ST-T wave abnormality,177,No,0
+44,Male,non_anginal,112,313.0,Normal,Normal,182,No,1
+48,Male,atypical_angina,102,176.0,Normal,ST-T wave abnormality,108,No,0
+56,Male,atypical_angina,100,150.0,Normal,ST-T wave abnormality,90,Yes,1
+36,Female,non_anginal,121,261.0,Normal,Normal,94,No,0
+59,Male,non_anginal,143,201.0,Normal,Left ventricular hypertrophy,142,No,0
+56,Male,atypical_angina,111,145.0,Normal,Normal,117,Yes,1
+57,Male,non_anginal,146,233.0,Normal,ST-T wave abnormality,152,No,1
+62,Male,asymptomatic,124,161.0,Normal,ST-T wave abnormality,128,No,1
+65,Male,asymptomatic,132,197.0,Normal,ST-T wave abnormality,109,Yes,1
+48,Male,non_anginal,101,230.0,Normal,Normal,194,Yes,1
+33,Male,typical_angina,106,309.0,High,Normal,102,Yes,1
+55,Male,non_anginal,142,275.0,Normal,ST-T wave abnormality,115,No,1
+65,Male,asymptomatic,139,290.0,Normal,Normal,104,Yes,1
+65,Male,asymptomatic,140,310.0,Normal,ST-T wave abnormality,136,Yes,1
+59,Male,atypical_angina,114,184.0,High,ST-T wave abnormality,107,No,1
+61,Male,non_anginal,134,144.0,High,Normal,174,No,0
+60,Male,atypical_angina,136,194.0,Normal,ST-T wave abnormality,189,Yes,1
+45,Female,typical_angina,119,279.0,High,Left ventricular hypertrophy,193,No,1
+51,Male,typical_angina,98,225.0,Normal,ST-T wave abnormality,116,No,0
+65,Female,asymptomatic,132,182.0,Normal,Normal,179,No,0
+45,Male,non_anginal,126,318.0,Normal,Normal,176,No,0
+46,Female,asymptomatic,133,134.0,Normal,Left ventricular hypertrophy,120,No,0
+42,Male,atypical_angina,113,158.0,Normal,ST-T wave abnormality,155,No,1
+44,Female,non_anginal,128,284.0,Normal,Left ventricular hypertrophy,137,No,0
+52,Male,atypical_angina,138,319.0,Normal,Left ventricular hypertrophy,172,No,0
+67,Female,non_anginal,122,187.0,Normal,Left ventricular hypertrophy,184,No,0
+31,Female,typical_angina,139,178.0,High,Left ventricular hypertrophy,142,No,0
+41,Male,non_anginal,154,205.0,Normal,Normal,144,Yes,1
+67,Female,atypical_angina,145,,Normal,ST-T wave abnormality,136,No,0
+49,Male,non_anginal,140,268.0,Normal,Left ventricular hypertrophy,150,No,1
+47,Male,asymptomatic,140,156.0,Normal,Left ventricular hypertrophy,107,No,1
+44,Female,atypical_angina,99,299.0,High,Normal,183,No,0
+56,Female,non_anginal,147,217.0,Normal,ST-T wave abnormality,105,No,1
+33,Male,non_anginal,141,257.0,Normal,ST-T wave abnormality,193,Yes,1
+36,Male,atypical_angina,159,280.0,Normal,ST-T wave abnormality,167,Yes,1
+43,Male,typical_angina,148,142.0,Normal,Left ventricular hypertrophy,139,No,1
+37,Male,typical_angina,118,149.0,Normal,Normal,149,Yes,0
+46,Male,typical_angina,130,246.0,Normal,Left ventricular hypertrophy,173,No,1
+48,Female,non_anginal,98,127.0,Normal,ST-T wave abnormality,159,No,1
+64,Male,atypical_angina,99,229.0,Normal,Left ventricular hypertrophy,154,Yes,0
+54,Male,non_anginal,142,242.0,Normal,Left ventricular hypertrophy,148,No,1
+30,Male,atypical_angina,120,143.0,High,Left ventricular hypertrophy,179,Yes,0
+66,Male,typical_angina,144,173.0,Normal,Normal,159,No,1
+34,Female,non_anginal,139,238.0,Normal,ST-T wave abnormality,107,No,1
+31,Female,non_anginal,133,189.0,Normal,ST-T wave abnormality,95,No,1
+49,Male,typical_angina,112,127.0,Normal,Left ventricular hypertrophy,127,Yes,1
+51,Female,atypical_angina,133,238.0,Normal,Left ventricular hypertrophy,191,No,0
+54,Male,non_anginal,96,146.0,Normal,Left ventricular hypertrophy,140,Yes,1
+50,Male,typical_angina,107,,Normal,Left ventricular hypertrophy,187,No,1
+48,Male,atypical_angina,156,212.0,Normal,Left ventricular hypertrophy,155,No,0
+58,Female,asymptomatic,99,257.0,High,Left ventricular hypertrophy,183,Yes,0
+60,Male,non_anginal,151,171.0,Normal,ST-T wave abnormality,99,Yes,1
+30,Male,typical_angina,134,255.0,Normal,Normal,163,No,1
+67,Male,asymptomatic,112,253.0,Normal,ST-T wave abnormality,137,Yes,1
+66,Male,non_anginal,152,231.0,Normal,Left ventricular hypertrophy,157,No,1
+58,Male,atypical_angina,134,126.0,Normal,Left ventricular hypertrophy,182,No,0
+60,Female,typical_angina,150,244.0,Normal,ST-T wave abnormality,151,Yes,1
+55,Female,asymptomatic,140,211.0,High,ST-T wave abnormality,162,No,1
+40,Female,asymptomatic,94,300.0,Normal,ST-T wave abnormality,149,No,0
+51,Female,non_anginal,148,250.0,High,ST-T wave abnormality,130,No,0
+43,Male,asymptomatic,138,224.0,Normal,Left ventricular hypertrophy,97,No,1
+63,Male,typical_angina,97,167.0,Normal,Normal,94,No,1

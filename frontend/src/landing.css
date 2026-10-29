@@ -1,0 +1,71 @@
+/* ==========================================================================
+   Landing page only: Tailwind v4 utilities + AMDA landing tokens.
+   - No preflight (global reset), so the application screens are unaffected.
+   - Class scanning is limited to src/components/landing, so only classes used
+     by the landing page are generated.
+   ========================================================================== */
+@layer theme;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" source(none); /* unlayered: must beat the element resets in index.css (e.g. button) */
+@source "./components/landing";
+
+@theme {
+  --color-amda-bg: var(--amda-bg);
+  --color-amda-surface: var(--amda-surface);
+  --color-amda-surface-2: var(--amda-surface-2);
+  --color-amda-ice: var(--amda-ice);
+  --color-amda-steel: var(--amda-steel);
+  --color-amda-text: var(--amda-text);
+  --color-amda-muted: var(--amda-muted);
+  --color-amda-line: var(--amda-line);
+
+  --animate-shimmer-slide: shimmer-slide var(--speed) ease-in-out infinite alternate;
+  --animate-spin-around: spin-around calc(var(--speed) * 2) infinite linear;
+
+  @keyframes shimmer-slide {
+    to { transform: translate(calc(100cqw - 100%), 0); }
+  }
+  @keyframes spin-around {
+    0% { transform: translateZ(0) rotate(0); }
+    15%, 35% { transform: translateZ(0) rotate(90deg); }
+    65%, 85% { transform: translateZ(0) rotate(270deg); }
+    100% { transform: translateZ(0) rotate(360deg); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-wrapper .animate-shimmer-slide,
+  .landing-wrapper .animate-spin-around,
+  .landing-wrapper .animate-pulse,
+  .landing-wrapper .animate-bounce {
+    animation: none !important;
+  }
+}
+
+/* Inside a project (Magic Bento): screenshots also fade at the top, so the card label never sits on busy UI text */
+.magic-bento__card[data-image] .magic-bento__scrim {
+  background:
+    linear-gradient(to bottom, rgba(7, 12, 16, 0.86) 0%, rgba(7, 12, 16, 0.55) 16%, rgba(7, 12, 16, 0) 34%),
+    linear-gradient(to top, rgba(7, 12, 16, 0.88) 0%, rgba(7, 12, 16, 0.72) 16%, rgba(7, 12, 16, 0.4) 34%, rgba(7, 12, 16, 0) 58%);
+}
+
+/* Governance pipeline carousel (React Bits Circular Carousel): keyboard focus outline in the landing accent */
+.circular-carousel:focus-visible {
+  box-shadow: inset 0 0 0 2px rgba(155, 196, 221, 0.55);
+  border-radius: 16px;
+}
+
+/* Star Border as a box wrapper (workflow section): block layout, no button padding or typography; the wrapped box
+   keeps its own surface, border and text styles */
+.star-border.amda-star-box {
+  display: block;
+  padding: 0;
+  gap: 0;
+  font-weight: inherit;
+  line-height: inherit;
+}
+/* The boxes have opaque surfaces, so the star's light (a click-through canvas that only draws along the edge) sits
+   above them instead of behind */
+.star-border.amda-star-box > .star-border__light {
+  z-index: 2;
+}

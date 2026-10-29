@@ -1,0 +1,82 @@
+# ==============================================================================
+# AMDA RESEARCH PROTOCOL VERSION 1.1 (amendment of protocol_v1.yaml, which stays frozen)
+# ==============================================================================
+# Approved by the operator on 2026-10-28 (decisions U1, U7, U9, U12).
+# Every section not listed here is inherited unchanged from protocol_v1.yaml.
+
+protocol:
+  version: "1.1.0"
+  extends: "protocol_v1.yaml"
+  authoritative_decision_engine: "amda_policy_v1_1"   # src/amda/policy/amda_policy.py
+  design_document: "AMDA_POLICY_V1_1_DESIGN.md"
+
+amendments:
+  U7_jensen_shannon:
+    replaces: "drift_detection.jensen_shannon"
+    statistic: "jensen_shannon_distance"   # sqrt(JSD), as implemented in drift_metrics.py
+    logarithm_base: 2
+    laplace_smoothing: 1.0e-7
+    binning_strategy: "equal_width_pooled_range"
+    bin_count: 10
+    categorical:
+      support: "union_of_observed_categories"
+      smoothing: 1.0e-4
+    rationale: "Matches every severity value ever produced by the code; no score changes."
+
+  U1_severity_thresholds:
+    replaces: "severity_assessment.thresholds"
+    method: "null_calibrated_per_batch_size"
+    theta_1: "P95 of the no-drift per-feature score s_j at (n_reference, n_current)"
+    theta_2: "P99 of the no-drift per-feature score s_j at (n_reference, n_current)"
+    null_model: "N(0,1) vs N(0,1), production metric code"
+    monte_carlo_draws: 300
+    seed: 42
+    applied_to: "D_t = mean_j s_j (conservative: per-feature null applied to the mean)"
+    rationale: "Fixed 0.05/0.10 lie at or below the no-drift median for batches under ~500 rows."
+
+  U9_retrain_data:   # SUPERSEDED on 2026-10-29 by U13 (kept for the record)
+    training_set: "reference_training_data UNION labelled_rows_of_triggering_batch"
+    new_reference_after_promotion: "the same combined training set"
+
+  U12_decision_engine:
+    benefit_source: "measured label-based performance only (no drift-score proxy)"
+    utility: "U(a) = (Delta_a / tau_perf_severe) - lambda * c_a"
+    tie_break_order: ["SKIP", "REUSE", "UPDATE", "RETRAIN"]
+    action_semantics:
+      SKIP: "no adaptation; keep champion; record reason"
+      REUSE: "switch to an eligible, validated historical champion"
+      UPDATE: "incremental update of an update-capable estimator only"
+      RETRAIN: "train a candidate; promotion remains a separate gated step"
+    not_modelled: ["confidence Q_t (U3)", "operational risk R_op", "staleness"]
+
+  U3_evidence_confidence:   # approved 2026-10-29
+    method: "lower_bound_utility"
+    confidence_level: 0.95
+    bootstrap: {b_replicates: 1000, seed: 42, summary: "101 quantiles"}
+    benefit_evidence:
+      RETRAIN_UPDATE: "bootstrap of relative macro-F1 degradation of the champion on the labelled batch"
+      REUSE: "paired bootstrap of relative macro-F1 gain of the historical model over the champion"
+    utility: "U(a) = LB_0.95(Delta_a) / tau_perf_severe - lambda * c_a"
+    missing_evidence: "fail closed (SKIP_LOW_CONFIDENCE)"
+
+  U10_bootstrap_registration:   # approved 2026-10-29
+    first_champion_gate: "bootstrap_majority_v1: paired-bootstrap 95% CI lower bound of (macroF1_model - macroF1_majority) > 0"
+    later_trainings: "candidate; multi_metric_v1 vs champion; explicit promotion"
+
+  U5_degradation_definition:   # approved 2026-10-29
+    replaces: "predictive_performance: implicit relative definition used by the v1.0 code"
+    higher_is_better: "Delta = M_ref - M_t"
+    lower_is_better: "Delta = L_t - L_ref"
+    units: "absolute metric points (macro-F1 for decisions)"
+
+  U13_retrain_window:   # approved 2026-10-29, replaces U9
+    training_set: "labelled rows of the triggering batch only"
+    gate_holdout: "held-out rows of the same batch (stratified 20%); old-regime and champion-training rows never enter it"
+    new_reference_after_promotion: "the batch training file"
+    old_regime_recovery: "REUSE of the archived champion with its recorded reference"
+    evidence: "scratchpad/retrain_options_sim.py: reversal 100% promoted vs 0% under U9; no-change batches 0% promoted"
+    consequence: "batches under ~100 labelled rows give a holdout below the gate's 20-row minimum and fail closed"
+
+  U11_reapproval:   # approved 2026-10-29
+    rejected: "terminal for the decision; approve returns 409 DECISION_REJECTED; obtain a fresh decision by monitoring again"
+    failed_or_cancelled: "approving again opens a new attempt record (idempotency_key suffix _attempt<n>); earlier attempts unchanged"

@@ -55,20 +55,24 @@ def synthesize_deterministic_evidence(evidence_dict: Dict[str, Any]) -> str:
     top_features = evidence_dict.get("top_drifting_features", [])
     top_feat_str = ", ".join([f"{f.get('feature', 'N/A')} (S={f.get('severity', 0.0):.4f})" for f in top_features[:3]]) or "None detected"
 
-    val_res = evidence_dict.get("candidate_validation", {})
-    gain = val_res.get("gain", 0.0)
-    val_status = "PASSED" if val_res.get("passed", False) else "FAILED / REJECTED"
+    val_res = evidence_dict.get("candidate_validation") or {}
+    if not val_res:
+        # No candidate was trained (e.g. SKIP): there is no validation to report
+        val_line = "Not run (no candidate trained for this action)"
+    else:
+        val_status = "PASSED" if val_res.get("passed", False) else "FAILED / REJECTED"
+        val_line = f"Status: **{val_status}** (Holdout Gain: {val_res.get('gain', 0.0):+.4f}, Threshold >= +0.0100)"
 
     summary = (
         f"### AMDA Authoritative Decision Synthesis (Deterministic Engine)\n\n"
         f"- **Authoritative Action**: `{action}`\n"
         f"- **Policy Variant**: `{variant}`\n"
         f"- **Mathematical Rationale**: {reason}\n"
-        f"- **Drift Severity**: Aggregate $S = {severity:.4f}$ (Category: **{category}**)\n"
+        f"- **Drift Severity**: Aggregate D_t = {severity:.4f} (Category: **{category}**)\n"
         f"- **Top Contributing Shift Features**: {top_feat_str}\n"
         f"- **Supervised Performance Status**: "
         f"{f'Degradation Delta = {degradation:+.4f}' if labels_avail else '[UNAVAILABLE — Labels Delayed / Unsupervised Window]'}\n"
-        f"- **Candidate Validation**: Status: **{val_status}** (Holdout Gain: {gain:+.4f}, Threshold >= +0.0100)\n\n"
+        f"- **Candidate Validation**: {val_line}\n\n"
         f"> *Note: Generated deterministically via Algorithm 1 evidence synthesis without LLM inference.*"
     )
     return summary

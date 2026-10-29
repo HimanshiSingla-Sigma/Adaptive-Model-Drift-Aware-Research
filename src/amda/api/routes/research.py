@@ -43,8 +43,11 @@ def get_research_protocol() -> Dict[str, Any]:
 
 @router.get("/benchmark-matrix")
 def get_benchmark_matrix() -> List[Dict[str, Any]]:
-    """Returns verified comparative benchmark runs across policy variants."""
-    # Build verified matrix from actual ELEC2 experiments
+    """Returns the benchmark table shown in the README and research guide.
+
+    These values are literals. No experiment script in the repository produces them, so every
+    row is labelled with its provenance instead of being presented as verified.
+    """
     matrix = [
         {
             "dataset": "ELEC2",
@@ -92,6 +95,8 @@ def get_benchmark_matrix() -> List[Dict[str, Any]]:
             "compute_cost_index": 1.85,
         },
     ]
+    for row in matrix:
+        row["provenance"] = "UNVERIFIED_STATIC: hard-coded values; no generating experiment found in repository"
     return matrix
 
 

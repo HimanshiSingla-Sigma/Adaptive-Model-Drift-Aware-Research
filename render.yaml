@@ -1,0 +1,58 @@
+# Render Blueprint for the AMDA backend (New -> Blueprint -> pick this repo).
+# Values marked `sync: false` are secrets: Render asks for them on first deploy and never stores them in git.
+services:
+  - type: web
+    name: amda-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # 2 GB RAM: the ML stack (scikit-learn, MLflow, SHAP, LangGraph) does not fit in the 512 MB plans
+    plan: standard
+    # Closest Render region to the Supabase project (ap-northeast-1, Tokyo)
+    region: singapore
+    # Exactly one always-on instance: the model registry lock and background adaptation runs are in-process
+    numInstances: 1
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: AMDA_ENV
+        value: production
+      # Comma-separated, exact frontend origins, e.g. https://amda.vercel.app (no trailing slash, no *)
+      - key: AMDA_ALLOWED_ORIGINS
+        sync: false
+      - key: AMDA_JWT_SECRET
+        sync: false
+      # Supabase (database + AMDA file storage)
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: AMDA_STORAGE_BACKEND
+        value: supabase
+      - key: AMDA_STORAGE_BUCKET
+        value: amda-files
+      # MLflow on Supabase Postgres (mlflow_user) + model files on Supabase Storage (S3 protocol)
+      - key: MLFLOW_TRACKING_URI
+        sync: false
+      - key: MLFLOW_EXPERIMENT_NAME
+        value: AMDA_Adaptive_MLOps
+      - key: AMDA_MLFLOW_ARTIFACT_ROOT
+        value: s3://amda-mlflow/artifacts
+      - key: MLFLOW_S3_ENDPOINT_URL
+        sync: false
+      - key: MLFLOW_BOTO_CLIENT_ADDRESSING_STYLE
+        value: path
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_DEFAULT_REGION
+        sync: false
+      # Optional: "Continue with Google" (Google Cloud OAuth Web client ID; the button is hidden when unset)
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      # Optional: LLM explanations (a deterministic template is used without it)
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        sync: false

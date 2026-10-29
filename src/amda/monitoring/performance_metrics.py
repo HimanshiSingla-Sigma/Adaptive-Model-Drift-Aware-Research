@@ -34,10 +34,11 @@ def calculate_performance_degradation(
     higher_is_better: bool = True,
     epsilon: float = 1e-7,
 ) -> Dict[str, float]:
-    """Calculates relative performance degradation across shared evaluation metrics.
+    """Calculates ABSOLUTE performance degradation across shared evaluation metrics (decision U5).
 
-    Positive value indicates performance degradation (worse than baseline).
-    Negative value indicates performance improvement.
+    Higher-is-better: Delta = M_base - M_t.  Lower-is-better (loss): Delta = L_t - L_base.
+    Positive = worse than baseline; negative = improvement. `epsilon` is kept for signature
+    compatibility and is no longer used (no division by the baseline).
     """
     degradation: Dict[str, float] = {}
 
@@ -49,11 +50,11 @@ def calculate_performance_degradation(
             is_lower_better = metric_name.lower() in lower_better_keys or not higher_is_better
 
             if is_lower_better:
-                # Loss metric: Delta = (L_t - L_base) / (|L_base| + eps)
-                deg = (current_val - base_val) / (abs(base_val) + epsilon)
+                # Loss metric: Delta = L_t - L_base
+                deg = current_val - base_val
             else:
-                # Higher-is-better metric: Delta = (M_base - M_t) / (|M_base| + eps)
-                deg = (base_val - current_val) / (abs(base_val) + epsilon)
+                # Higher-is-better metric: Delta = M_base - M_t
+                deg = base_val - current_val
 
             degradation[metric_name] = float(deg)
 

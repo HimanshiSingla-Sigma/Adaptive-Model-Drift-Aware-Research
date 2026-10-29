@@ -1,0 +1,15 @@
+/* React Bits — GhostFibers (GhostFibers-JS-CSS), https://reactbits.dev. Fetched from the official registry (https://reactbits.dev/r/GhostFibers-JS-CSS.json) on 2026-10-29; content unchanged. */
+.ghost-fibers-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.ghost-fibers-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}

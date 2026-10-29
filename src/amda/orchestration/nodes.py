@@ -10,7 +10,9 @@ from ..monitoring.drift_metrics import calculate_feature_drift
 from ..monitoring.severity import calculate_drift_severity
 from ..monitoring.performance_metrics import calculate_window_performance
 from ..policy.models import EvidenceObject, AdaptationAction
-from ..policy.engine import AMDAEngine
+from ..policy.amda_policy import DecisionState, evaluate_variant, load_policy_config
+from ..monitoring.calibration import calibrated_severity_thresholds
+from ..services.candidate_evaluation_policy import bootstrap_degradation
 from ..policy.candidate_validation import validate_candidate_model
 from ..policy.compatibility import is_model_update_compatible
 from ..models.training import train_baseline_models
@@ -128,40 +130,55 @@ def evaluate_performance_node(state: AgentState) -> Dict[str, Any]:
 
 
 def evaluate_policy_node(state: AgentState) -> Dict[str, Any]:
-    """Node 4: Evaluates authoritative deterministic AMDA policy (Algorithm 1)."""
+    """Node 4: Evaluates the authoritative AMDA policy v1.1 (same engine as the operational loop)."""
     trace = list(state.get("audit_trace", []))
-    engine = AMDAEngine()
-
     incumbent = state["incumbent_model"]
-    evidence = EvidenceObject(
-        data_quality_valid=state["data_quality_valid"],
-        sample_count=state["sample_count"],
-        drift_severity=state.get("aggregate_severity", 0.0),
-        severity_category=state.get("severity_category", "low"),
-        top_drifting_features=state.get("top_drifting_features", []),
-        labels_available=state.get("labels_available", False),
-        performance_degradation=state.get("performance_degradation", 0.0),
-        current_performance=state.get("performance_metrics"),
-        baseline_performance=state.get("baseline_metrics"),
-        model_type=incumbent.__class__.__name__,
-        supports_incremental_update=is_model_update_compatible(incumbent),
-        has_compatible_historical_concept=False,
-        budget_allows_retraining=True,
+    cfg = load_policy_config()
+
+    n_ref = len(state["reference_data"])
+    n_cur = int(state.get("sample_count") or len(state["current_data"]))
+    thresholds = calibrated_severity_thresholds(n_ref, n_cur)
+    score = float(state.get("aggregate_severity", 0.0))
+    category = "low" if score < thresholds["theta_1"] else "moderate" if score < thresholds["theta_2"] else "high"
+    labels = bool(state.get("labels_available", False))
+    labels_arr = state.get("current_labels")
+
+    if not state["data_quality_valid"]:
+        missingness = 1.0  # invalid window: route through the data-quality safety gate
+    else:
+        missingness = 0.0
+    deg_quantiles = None
+    baseline_f1 = (state.get("baseline_metrics") or {}).get("macro_f1")
+    if labels and labels_arr is not None and baseline_f1:
+        preds = incumbent.predict(state["current_data"])
+        deg_quantiles = tuple(bootstrap_degradation(labels_arr, preds, float(baseline_f1))["quantiles"])
+    policy_state = DecisionState(
+        drift_score=score,
+        severity_category=category,
+        sample_count=n_cur,
+        max_missingness_delta=missingness,
+        labels_available=labels,
+        labelled_count=len(labels_arr) if labels and labels_arr is not None else 0,
+        labelled_class_count=int(len(np.unique(labels_arr))) if labels and labels_arr is not None else 0,
+        champion_degradation=float(state.get("performance_degradation", 0.0)) if labels else None,
+        champion_model_type=incumbent.__class__.__name__,
+        degradation_quantiles=deg_quantiles,
     )
 
     variant = state.get("policy_variant", "A0")
-    decision = engine.evaluate(evidence, policy_variant=variant)
+    decision = evaluate_variant(policy_state, variant, cfg)
 
     trace.append({
         "step": "evaluate_policy",
-        "action": str(decision.selected_action),
+        "action": decision.selected_action,
         "reason": decision.decision_reason,
         "variant": variant,
+        "severity_thresholds": thresholds,
     })
 
     return {
         "decision": decision.to_dict(),
-        "selected_action": str(decision.selected_action),
+        "selected_action": decision.selected_action,
         "feasible_actions": decision.feasible_actions,
         "rejected_reasons": decision.rejected_reasons,
         "utility_scores": decision.utility_scores,

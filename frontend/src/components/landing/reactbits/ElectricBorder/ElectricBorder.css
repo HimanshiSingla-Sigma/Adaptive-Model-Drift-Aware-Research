@@ -1,0 +1,12 @@
+/* React Bits — ElectricBorder (ElectricBorder-JS-CSS), https://reactbits.dev. Fetched from the official registry (https://reactbits.dev/r/ElectricBorder-JS-CSS.json) on 2026-10-29; content unchanged. */
+.electric-border {
+  position: relative;
+  isolation: isolate;
+}
+
+.electric-border__canvas {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+}

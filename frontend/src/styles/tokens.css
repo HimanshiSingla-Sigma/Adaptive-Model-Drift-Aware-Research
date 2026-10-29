@@ -1,0 +1,17 @@
+/* ==========================================================================
+   AMDA design tokens — single source of truth for the landing page and the
+   authenticated dashboard. Values are the landing page's palette.
+   ========================================================================== */
+:root {
+  --amda-bg: #070C10;
+  --amda-bg-raised: #0C1317;   /* between bg and surface: page sections, inputs */
+  --amda-surface: #151C21;
+  --amda-surface-2: #192D3A;
+  --amda-line: #23313B;
+  --amda-ice: #9BC4DD;
+  --amda-steel: #3B9BD3;
+  --amda-steel-strong: #1D4A66; /* filled buttons/badges that carry white text (contrast >= 4.5:1) */
+  --amda-text: #E3EBF2;
+  --amda-muted: #94A1AA;
+  --amda-subtle: #7D8A93;       /* tertiary text; >= 4.5:1 on --amda-bg */
+}

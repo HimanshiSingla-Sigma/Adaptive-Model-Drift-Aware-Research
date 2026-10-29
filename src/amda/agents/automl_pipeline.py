@@ -15,6 +15,8 @@ from .automl_tools import (
     ToolExecutionLog,
 )
 from ..persistence.repository import AMDARepository
+from ..services.candidate_evaluation_policy import evaluate_bootstrap_gate
+import numpy as np
 
 logger = logging.getLogger("amda.agents.automl_pipeline")
 
@@ -30,8 +32,14 @@ def run_automl_multi_agent_pipeline(
     scaling: str = "standard",
     user_id: Optional[str] = None,
     project_name: Optional[str] = None,
+    project_id: Optional[str] = None,
+    reference_source: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Executes the complete multi-agent pipeline with explicit tool calling."""
+    """Executes the complete multi-agent pipeline with explicit tool calling.
+
+    reference_source describes the exact training data ({"type": "upload", "path", "sha256"} or
+    {"type": "sample", "sample_id"}); it becomes the project's monitoring reference.
+    """
     tool_logs: List[ToolExecutionLog] = []
     repo = AMDARepository()
     active_project_name = project_name or f"{dataset_name} MLOps Project"
@@ -66,6 +74,10 @@ def run_automl_multi_agent_pipeline(
         test_size=test_size,
         val_size=0.1,
         seed=seed,
+        scaling=scaling,
+        missing_strategy=missing_strategy,
+        project_name=active_project_name,
+        project_id=project_id,
         step_index=3,
     )
     tool_logs.append(split_log)
@@ -84,8 +96,17 @@ def run_automl_multi_agent_pipeline(
         target_classes=target_classes,
         seed=seed,
         step_index=4,
+        project_id=project_id,
+        project_name=active_project_name,
+        user_id=user_id,
+        # MLflow stage is informational; the DB decides champion status after the gate below
+        register_as_champion=False,
     )
     tool_logs.append(train_log)
+
+    # Bootstrap gate (U10): beat the training-majority-class baseline on the holdout with CI_lower > 0
+    majority_class = int(np.bincount(np.asarray(y_train).astype(int)).argmax())
+    bootstrap_gate = evaluate_bootstrap_gate(y_test, model.predict(X_test), majority_class)
 
     # Step 5: Explainability Agent calls explain_with_groq_tool
     logger.info("Agent [Explainability & Synthesis]: Invoking explain_with_groq_tool...")
@@ -103,6 +124,8 @@ def run_automl_multi_agent_pipeline(
 
     # Step 6: Governance & Persistence Agent calls persist_to_supabase_tool
     logger.info("Agent [Governance & Persistence]: Invoking persist_to_supabase_tool...")
+    fitted_preprocessor = split_log.details.pop("preprocessor_obj", None)
+    train_row_count = int(X_train.shape[0])
     persisted_ids, persist_log = persist_to_supabase_tool(
         repo=repo,
         user_id=user_id,
@@ -115,7 +138,19 @@ def run_automl_multi_agent_pipeline(
         baseline_profile=baseline_profile,
         summary_markdown=summary_md,
         tool_logs=tool_logs,
+        project_id=project_id,
         step_index=6,
+        model_obj=model,
+        preprocessor_obj=fitted_preprocessor,
+        seed=seed,
+        sample_count=train_row_count,
+        reference_source=reference_source,
+        bootstrap_gate=bootstrap_gate,
+        holdout={"X_test_raw": split_log.details.get("X_test_raw"), "y_test": y_test},
+        source_row_count=int(len(df)),
+        target_classes=target_classes,
+        feature_importances=feature_importances,
+        is_llm_generated=is_llm,
     )
     tool_logs.append(persist_log)
 
@@ -137,5 +172,8 @@ def run_automl_multi_agent_pipeline(
         "is_llm_generated": is_llm,
         "groq_model": llm_model_name,
         "persisted_ids": persisted_ids,
+        "champion_status": persisted_ids.get("champion_status"),
+        "bootstrap_gate": persisted_ids.get("bootstrap_gate"),
+        "candidate_evaluation": persisted_ids.get("candidate_evaluation"),
         "tool_execution_logs": [log.to_dict() for log in tool_logs],
     }

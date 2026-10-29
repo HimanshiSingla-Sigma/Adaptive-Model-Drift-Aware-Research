@@ -207,47 +207,37 @@ def get_or_create_heart_disease_drifted_batch() -> pd.DataFrame:
     return df
 
 
+ELEC2_PATH = Path("data/raw/elec2.csv")
+
+
+def _require_elec2() -> pd.DataFrame:
+    """ELEC2 is served only from the real benchmark file; there is no synthetic stand-in."""
+    if not ELEC2_PATH.exists():
+        raise ValueError(
+            f"ELEC2 sample unavailable: '{ELEC2_PATH}' not found. Random placeholder data is never served under the ELEC2 name."
+        )
+    return pd.read_csv(ELEC2_PATH)
+
+
 def get_elec2_sample() -> pd.DataFrame:
-    """Returns sample of existing ELEC2 baseline dataset."""
-    elec2_path = Path("data/raw/elec2.csv")
-    if elec2_path.exists():
-        df = pd.read_csv(elec2_path)
-        return df.head(1500)
-    
-    np.random.seed(456)
-    n = 1500
-    return pd.DataFrame({
-        "nswprice": np.random.uniform(0.01, 0.08, n),
-        "nswdemand": np.random.uniform(0.1, 0.9, n),
-        "vicprice": np.random.uniform(0.001, 0.05, n),
-        "vicdemand": np.random.uniform(0.05, 0.6, n),
-        "transfer": np.random.uniform(0.3, 0.8, n),
-        "class": np.random.choice(["UP", "DOWN"], n),
-    })
+    """Returns the first 1500 rows of the real ELEC2 file."""
+    return _require_elec2().head(1500)
 
 
 def get_elec2_drifted_batch() -> pd.DataFrame:
-    """Returns drifted batch of ELEC2 dataset."""
-    elec2_path = Path("data/raw/elec2.csv")
-    if elec2_path.exists():
-        df = pd.read_csv(elec2_path)
-        return df.iloc[2000:3000].reset_index(drop=True)
-    
-    np.random.seed(777)
-    n = 600
-    return pd.DataFrame({
-        "nswprice": np.random.uniform(0.06, 0.18, n), # Extreme price surge
-        "nswdemand": np.random.uniform(0.5, 1.2, n),
-        "vicprice": np.random.uniform(0.04, 0.15, n),
-        "vicdemand": np.random.uniform(0.4, 0.9, n),
-        "transfer": np.random.uniform(0.1, 0.5, n),
-        "class": np.random.choice(["UP", "DOWN"], n, p=[0.75, 0.25]),
-    })
+    """Returns rows 2000-2999 of the real ELEC2 file (a later window of the same stream)."""
+    return _require_elec2().iloc[2000:3000].reset_index(drop=True)
 
 
 def list_sample_catalogue() -> List[Dict[str, Any]]:
-    """Metadata catalog for instant selection in UI."""
+    """Metadata catalog for instant selection in UI. ELEC2 entries appear only when the real file is present."""
     return [
+        item for item in _SAMPLE_CATALOGUE
+        if not item["id"].startswith("elec2") or ELEC2_PATH.exists()
+    ]
+
+
+_SAMPLE_CATALOGUE: List[Dict[str, Any]] = [
         {
             "id": "telecom_churn",
             "name": "Telecom Customer Churn (Baseline)",
@@ -320,7 +310,7 @@ def list_sample_catalogue() -> List[Dict[str, Any]]:
             "target_column": "class",
             "task_type": "binary_classification",
             "recommended_model": "gradient_boosting",
-            "row_count": 600,
+            "row_count": 1000,
             "feature_count": 5,
             "tags": ["Streaming Batch", "Energy Spike"],
             "batch_type": "drifted",

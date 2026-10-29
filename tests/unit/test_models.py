@@ -121,6 +121,25 @@ class TestModelsModule(unittest.TestCase):
 
     def test_mlflow_and_dvc_trackers(self):
         mlflow_tracker = MLflowTracker(experiment_name="AMDA_Test")
+
+        # 1. Test modern log_and_register_model method
+        from sklearn.dummy import DummyClassifier
+        dummy_model = DummyClassifier(strategy="most_frequent")
+        dummy_model.fit(np.zeros((6, 2)), np.zeros(6))
+        reg_result = mlflow_tracker.log_and_register_model(
+            model_obj=dummy_model,
+            model_name="test_classifier",
+            params={"model": "DummyClassifier", "strategy": "most_frequent"},
+            metrics={"f1": 0.78, "accuracy": 0.81},
+            is_champion=True,
+        )
+        self.assertIsNotNone(reg_result)
+        self.assertIn("run_id", reg_result)
+        self.assertEqual(reg_result["model_name"], "test_classifier")
+        self.assertTrue(reg_result["is_champion"])
+        self.assertEqual(reg_result["metrics"]["accuracy"], 0.81)
+
+        # 2. Test backwards-compatible log_run and get_run methods
         run_id = mlflow_tracker.log_run(
             run_name="test_run",
             params={"model": "RandomForest", "n_estimators": 100},

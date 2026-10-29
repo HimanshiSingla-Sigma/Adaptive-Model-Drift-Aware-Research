@@ -1,4 +1,9 @@
-"""Authoritative Deterministic AMDA Decision Engine implementing Algorithm 1."""
+"""LEGACY research engine (Algorithm 1, protocol v1.0). Not authoritative.
+
+Superseded on 2026-10-28 by src/amda/policy/amda_policy.py (policy v1.1), which is the only engine
+used by the operational loop, /policy/evaluate and the LangGraph workflow. Kept unchanged so
+historical v1.0 behaviour stays reproducible; its drift-score benefit proxy is not used for decisions.
+"""
 
 from __future__ import annotations
 from typing import Dict, Any, List, Optional

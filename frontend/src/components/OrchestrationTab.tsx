@@ -1,117 +1,153 @@
 import React, { useState } from 'react';
-import { Cpu, Play, CheckCircle2, XCircle, Clock, FileText, ArrowRight, Zap } from 'lucide-react';
+import { Cpu, Play, CheckCircle2, XCircle, Clock, FileText, ArrowRight, Zap, Loader2, GitBranch, ShieldCheck } from 'lucide-react';
 import { api } from '../api/client';
+import { SimpleMarkdown } from './SimpleMarkdown';
 import { WorkflowRunResult } from '../types';
 
-export const OrchestrationTab: React.FC = () => {
+interface OrchestrationTabProps {
+  projectId?: string;
+}
+
+export const OrchestrationTab: React.FC<OrchestrationTabProps> = ({ projectId }) => {
   const [windowStart, setWindowStart] = useState(25000);
   const [delayedLabels, setDelayedLabels] = useState(false);
   const [variant, setVariant] = useState('A0');
   const [runResult, setRunResult] = useState<WorkflowRunResult | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const executeWorkflow = async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await api.triggerWorkflowRun({
-        project_id: 'amda_dashboard_run',
+        project_id: projectId || 'default_project',
         policy_variant: variant,
         window_start: windowStart,
         window_size: 500,
         delayed_labels: delayedLabels,
       });
       setRunResult(res);
-    } catch (err) {
-      console.error('Failed to trigger workflow:', err);
+    } catch (err: any) {
+      setRunResult(null);
+      setError(`Workflow run failed: ${err.message}`);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div>
+    <div className="space-y-6 max-w-7xl mx-auto">
       {/* Workflow Controls */}
-      <div className="card">
-        <div className="card-header">
-          <span className="card-title">
-            <Cpu size={18} color="#06b6d4" /> LangGraph 9-Node Agentic Orchestrator & Explainable AI (XAI)
-          </span>
-          <span className="badge badge-blue">Compiled StateGraph</span>
+      <div className="card bg-[#0e1422] border border-[rgba(255,255,255,0.08)] p-6 rounded-2xl shadow-xl">
+        <div className="card-header pb-3 mb-5 border-b border-white/[0.08] flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center font-bold">
+              <Cpu size={20} />
+            </div>
+            <div>
+              <span className="card-title text-base font-bold text-white">
+                LangGraph Orchestrator & Explainable AI (XAI)
+              </span>
+              <p className="text-xs text-text-muted mt-0.5">
+                Cyclic StateGraph orchestration with TreeSHAP and LLM evidence interpretation
+              </p>
+            </div>
+          </div>
+          <span className="badge badge-indigo font-mono text-xs">Compiled StateGraph</span>
         </div>
 
-        <div style={{ display: 'flex', gap: 16, alignItems: 'center', marginBottom: 16 }}>
-          <div>
-            <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Monitoring Window Regime</label>
-            <select
-              value={windowStart}
-              onChange={(e) => setWindowStart(parseInt(e.target.value))}
-              style={{ padding: '8px 12px', background: 'var(--bg-secondary)', color: 'white', border: '1px solid var(--border-color)', borderRadius: 6, fontSize: '0.85rem' }}
-            >
-              <option value="2000">Window Index 2,000: Stationary Regime (Low Drift)</option>
-              <option value="15000">Window Index 15,000: Natural Covariate Shift</option>
-              <option value="25000">Window Index 25,000: Severe Price/Transfer Shock (Regime Shift)</option>
-            </select>
+        <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-end justify-between mb-6 pb-6 border-b border-white/[0.06]">
+          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center flex-wrap flex-1">
+            <div>
+              <label className="block text-xs font-semibold text-text-secondary mb-1">
+                Monitoring Window Regime
+              </label>
+              <select
+                value={windowStart}
+                onChange={(e) => setWindowStart(parseInt(e.target.value))}
+                className="bg-[#080c14] border border-white/10 text-xs text-text rounded-xl px-3.5 py-2.5 outline-none focus:border-indigo-500"
+              >
+                <option value="2000">ELEC2 rows 2,000–2,499</option>
+                <option value="15000">ELEC2 rows 15,000–15,499</option>
+                <option value="25000">ELEC2 rows 25,000–25,499</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-text-secondary mb-1">
+                Policy Variant
+              </label>
+              <select
+                value={variant}
+                onChange={(e) => setVariant(e.target.value)}
+                className="bg-[#080c14] border border-white/10 text-xs text-text rounded-xl px-3.5 py-2.5 outline-none focus:border-indigo-500"
+              >
+                <option value="A0">A0: Full AMDA Adaptive Policy</option>
+                <option value="B0">B0: Static Incumbent (No Adaptation)</option>
+                <option value="B2">B2: Baseline Naive Retraining</option>
+              </select>
+            </div>
+
+            <div className="pt-5">
+              <label className="text-xs text-text flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={delayedLabels}
+                  onChange={(e) => setDelayedLabels(e.target.checked)}
+                />
+                Delayed Feedback (Unsupervised)
+              </label>
+            </div>
           </div>
 
-          <div>
-            <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Policy Variant</label>
-            <select
-              value={variant}
-              onChange={(e) => setVariant(e.target.value)}
-              style={{ padding: '8px 12px', background: 'var(--bg-secondary)', color: 'white', border: '1px solid var(--border-color)', borderRadius: 6, fontSize: '0.85rem' }}
-            >
-              <option value="A0">A0: Full AMDA Adaptive Policy</option>
-              <option value="B0">B0: Static Incumbent (No Adaptation)</option>
-              <option value="B2">B2: Baseline Naive Drift Retraining</option>
-            </select>
-          </div>
-
-          <div style={{ paddingTop: 20 }}>
-            <label style={{ fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <input
-                type="checkbox"
-                checked={delayedLabels}
-                onChange={(e) => setDelayedLabels(e.target.checked)}
-              />
-              Delayed Feedback (Unsupervised Window)
-            </label>
-          </div>
-
-          <div style={{ paddingTop: 20, marginLeft: 'auto' }}>
-            <button className="btn-primary" onClick={executeWorkflow} disabled={loading} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 20px' }}>
-              <Play size={16} /> {loading ? 'Running LangGraph...' : 'Trigger LangGraph Workflow'}
-            </button>
-          </div>
+          <button
+            className="btn btn-primary text-xs py-2.5 px-5 flex-shrink-0"
+            onClick={executeWorkflow}
+            disabled={loading}
+          >
+            {loading ? (
+              <>
+                <Loader2 size={15} className="animate-spin" />
+                <span>Running StateGraph...</span>
+              </>
+            ) : (
+              <>
+                <Play size={14} fill="currentColor" />
+                <span>Trigger LangGraph Run</span>
+              </>
+            )}
+          </button>
         </div>
 
-        {runResult && (
-          <div>
+        {runResult ? (
+          <div className="space-y-6">
             {/* Quick Status Bar */}
-            <div className="grid-4" style={{ marginBottom: 16 }}>
-              <div style={{ background: 'rgba(255, 255, 255, 0.02)', padding: 12, borderRadius: 8 }}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="stat-card">
                 <div className="stat-label">Execution Status</div>
-                <div className="stat-value" style={{ fontSize: '1.2rem', color: runResult.completed ? '#34d399' : '#f43f5e' }}>
+                <div className={`stat-value text-lg ${runResult.completed ? 'text-emerald-400' : 'text-rose-400'}`}>
                   {runResult.completed ? 'COMPLETED' : 'FAILED'}
                 </div>
               </div>
 
-              <div style={{ background: 'rgba(255, 255, 255, 0.02)', padding: 12, borderRadius: 8 }}>
+              <div className="stat-card">
                 <div className="stat-label">Authoritative Action</div>
-                <div className="stat-value" style={{ fontSize: '1.2rem', color: runResult.selected_action === 'RETRAIN' ? '#f43f5e' : '#34d399' }}>
+                <div className={`stat-value text-lg font-mono ${runResult.selected_action === 'RETRAIN' ? 'text-rose-400' : 'text-emerald-400'}`}>
                   {runResult.selected_action}
                 </div>
               </div>
 
-              <div style={{ background: 'rgba(255, 255, 255, 0.02)', padding: 12, borderRadius: 8 }}>
+              <div className="stat-card">
                 <div className="stat-label">Candidate Validation</div>
-                <div className="stat-value" style={{ fontSize: '1.1rem', color: runResult.candidate_accepted ? '#34d399' : '#fbbf24' }}>
-                  {runResult.candidate_accepted ? 'PROMOTED (+gain)' : runResult.candidate_validation ? 'REJECTED (low gain)' : 'N/A (Skipped)'}
+                <div className={`stat-value text-base font-mono ${runResult.candidate_accepted ? 'text-emerald-400' : 'text-amber-300'}`}>
+                  {runResult.candidate_accepted ? 'PROMOTED' : runResult.candidate_validation ? 'REJECTED' : 'SKIPPED'}
                 </div>
               </div>
 
-              <div style={{ background: 'rgba(255, 255, 255, 0.02)', padding: 12, borderRadius: 8 }}>
+              <div className="stat-card">
                 <div className="stat-label">Evidence Synthesizer</div>
-                <div className="stat-value" style={{ fontSize: '1.0rem', color: '#a78bfa' }}>
+                <div className="stat-value text-indigo-300 text-base truncate">
                   {runResult.explanation?.model_name || 'Rule Engine'}
                 </div>
               </div>
@@ -119,67 +155,95 @@ export const OrchestrationTab: React.FC = () => {
 
             {/* Candidate Validation Details */}
             {runResult.candidate_validation && (
-              <div style={{ background: 'rgba(59, 130, 246, 0.05)', border: '1px solid rgba(59, 130, 246, 0.2)', padding: 14, borderRadius: 8, marginBottom: 16 }}>
-                <h4 style={{ fontSize: '0.88rem', color: '#60a5fa', marginBottom: 6 }}>Holdout Promotion Gate Audit</h4>
-                <div style={{ fontSize: '0.84rem' }}>
-                  Candidate Macro-F1: <strong>{runResult.candidate_validation.candidate_score.toFixed(4)}</strong> vs
-                  Incumbent: <strong>{runResult.candidate_validation.baseline_score.toFixed(4)}</strong> |
-                  Holdout Gain: <strong>{runResult.candidate_validation.gain > 0 ? `+${runResult.candidate_validation.gain.toFixed(4)}` : runResult.candidate_validation.gain.toFixed(4)}</strong> (Required ≥ +0.0100)
+              <div className="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs space-y-1 text-indigo-200">
+                <div className="font-bold flex items-center gap-1.5 text-indigo-300">
+                  <ShieldCheck size={14} />
+                  Holdout Promotion Gate Audit
+                </div>
+                <div className="font-mono text-[11px] text-text-secondary">
+                  Candidate Macro-F1: <strong className="text-white font-bold">{runResult.candidate_validation.candidate_score.toFixed(4)}</strong> vs
+                  Incumbent: <strong className="text-white font-bold">{runResult.candidate_validation.baseline_score.toFixed(4)}</strong> |
+                  Holdout Gain: <strong className={runResult.candidate_validation.gain > 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
+                    {runResult.candidate_validation.gain > 0 ? `+${runResult.candidate_validation.gain.toFixed(4)}` : runResult.candidate_validation.gain.toFixed(4)}
+                  </strong> (Validation threshold: $\ge +0.0100$)
                 </div>
               </div>
             )}
 
             {/* XAI: SHAP values & Error slices */}
-            <div className="grid-2" style={{ marginBottom: 16 }}>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div>
-                <h4 style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: 8 }}>
+                <h4 className="text-xs font-bold text-text-secondary uppercase tracking-wider mb-2.5">
                   TreeSHAP Feature Attributions ({runResult.xai_summary?.shap?.explainer_type || 'TreeExplainer'})
                 </h4>
                 {runResult.xai_summary?.shap?.top_features_by_shap ? (
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>Rank</th>
-                        <th>Feature</th>
-                        <th>Mean |SHAP Value|</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {runResult.xai_summary.shap.top_features_by_shap.slice(0, 5).map((f) => (
-                        <tr key={f.feature}>
-                          <td>#{f.rank}</td>
-                          <td><strong>{f.feature}</strong></td>
-                          <td>{f.mean_abs_shap.toFixed(4)}</td>
+                  <div className="amda-table-container">
+                    <table className="amda-table text-xs w-full">
+                      <thead>
+                        <tr>
+                          <th className="py-2 px-3 text-left">Rank</th>
+                          <th className="py-2 px-3 text-left">Feature Name</th>
+                          <th className="py-2 px-3 text-right">Mean |SHAP Value|</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-white/[0.04]">
+                        {runResult.xai_summary.shap.top_features_by_shap.slice(0, 5).map((f) => (
+                          <tr key={f.feature} className="hover:bg-white/[0.02]">
+                            <td className="py-2.5 px-3 font-mono text-text-muted">#{f.rank}</td>
+                            <td className="py-2.5 px-3 font-semibold text-text font-mono">{f.feature}</td>
+                            <td className="py-2.5 px-3 text-right font-mono text-indigo-300 font-bold">
+                              {f.mean_abs_shap.toFixed(4)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 ) : (
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>No SHAP values recorded.</div>
+                  <div className="p-4 rounded-xl border border-white/10 text-text-muted text-xs">
+                    No SHAP values recorded for this run.
+                  </div>
                 )}
               </div>
 
               <div>
-                <h4 style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: 8 }}>
+                <h4 className="text-xs font-bold text-text-secondary uppercase tracking-wider mb-2.5">
                   Evidence Interpretation & Audit Summary
                 </h4>
-                <div className="code-block" style={{ maxHeight: 200, fontSize: '0.8rem' }}>
-                  {runResult.explanation?.summary_markdown || 'No explanation generated'}
+                <div className="code-block max-h-56 overflow-y-auto text-[11px] leading-relaxed">
+                  <SimpleMarkdown text={runResult.explanation?.summary_markdown || 'No explanation generated'} />
                 </div>
               </div>
             </div>
 
             {/* Execution Trace */}
             <div>
-              <h4 style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: 8 }}>LangGraph Execution Trace (9 Nodes)</h4>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <h4 className="text-xs font-bold text-text-secondary uppercase tracking-wider mb-2.5">
+                LangGraph Execution Trace ({runResult.audit_trace?.length ?? 0} of 9 nodes ran)
+              </h4>
+              <div className="flex flex-wrap gap-2">
                 {runResult.audit_trace.map((step, idx) => (
-                  <div key={idx} style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: 6, padding: '6px 12px', fontSize: '0.78rem' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>{idx + 1}.</span> <strong>{step.step}</strong>: {step.status || step.action || 'DONE'}
+                  <div
+                    key={idx}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs"
+                  >
+                    <span className="font-mono text-indigo-400 font-bold">{idx + 1}.</span>
+                    <strong className="text-text">{step.step}</strong>:
+                    <span className="text-emerald-400 font-mono text-[11px]">{step.status || step.action || 'DONE'}</span>
                   </div>
                 ))}
               </div>
             </div>
+          </div>
+        ) : error ? (
+          <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300">{error}</div>
+        ) : (
+          <div className="py-12 px-4 text-center rounded-xl border border-dashed border-white/10 bg-white/[0.01]">
+            <Cpu size={32} className="mx-auto mb-2 text-indigo-400 opacity-60" />
+            <div className="text-sm font-semibold text-text mb-1">StateGraph Orchestrator Standby</div>
+            <p className="text-xs text-text-muted max-w-md mx-auto">
+              Select a monitoring window index and policy variant above, then click <strong>Trigger LangGraph Run</strong> to run the 9-node graph (the two adaptation nodes run only when the policy selects an action).
+            </p>
           </div>
         )}
       </div>

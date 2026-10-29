@@ -1,0 +1,41 @@
+# ==============================================================================
+# AMDA Unified Decision Policy v1.1 (configuration read by src/amda/policy/amda_policy.py)
+# ==============================================================================
+# Numeric values are carried over unchanged from the frozen configs/policies/default_amda.yaml
+# and protocol_v1.yaml; only the decision rules changed (see protocol_v1_1.yaml).
+policy:
+  version: "amda_policy_v1.1"
+  base_config: "configs/policies/default_amda.yaml"
+
+drift_severity:
+  weights: {ks: 0.40, wasserstein: 0.30, jensen_shannon: 0.30}
+  ks_significance: 0.05
+  calibration: {method: "null_calibrated_per_batch_size", low_percentile: 95, high_percentile: 99, draws: 300, seed: 42}
+
+performance:
+  tau_perf_moderate: 0.05
+  tau_perf_severe: 0.10
+  benefit_metric: "macro_f1"
+
+costs:
+  lambda: 0.50
+  retrain: 1.00
+  update: 0.30
+  reuse: 0.10
+  skip: 0.00
+
+constraints:
+  min_sample_size: 50          # labelled rows required for RETRAIN
+  min_update_samples: 30
+  min_validation_gain: 0.01    # REUSE: historical model must beat champion on the batch by this much
+  critical_missingness_delta: 0.40
+  update_capable_estimators: ["SGDClassifier", "SGDRegressor", "PassiveAggressiveClassifier", "MultinomialNB"]
+  tie_break_order: ["SKIP", "REUSE", "UPDATE", "RETRAIN"]
+
+# Decision U3 (2026-10-29): lower-bound utility. Benefit = one-sided lower confidence bound of the
+# bootstrap distribution (B=1000, seed 42) of measured performance evidence.
+confidence:
+  method: "lower_bound_utility"
+  level: 0.95
+  bootstrap_b: 1000
+  seed: 42

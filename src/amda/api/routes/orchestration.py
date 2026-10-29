@@ -1,7 +1,7 @@
 """LangGraph Agentic Orchestration API Endpoints."""
 
 from __future__ import annotations
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from typing import Dict, Any, List, Optional
 import uuid
 import json
@@ -11,14 +11,22 @@ from pathlib import Path
 import joblib
 from pydantic import BaseModel, Field
 
-from ...orchestration.workflow import create_amda_graph
 from ...orchestration.state import AgentState
 from ...persistence import repo
+from ..security import AuthUser, get_current_user, verify_project_ownership
 
 router = APIRouter(prefix="/orchestration", tags=["Agent Orchestration"])
 
-# Pre-compile the LangGraph singleton
-_AMDA_GRAPH = create_amda_graph()
+# Lazy singleton for LangGraph compilation to optimize startup
+_AMDA_GRAPH = None
+
+
+def get_amda_graph():
+    global _AMDA_GRAPH
+    if _AMDA_GRAPH is None:
+        from ...orchestration.workflow import create_amda_graph
+        _AMDA_GRAPH = create_amda_graph()
+    return _AMDA_GRAPH
 
 
 class TriggerWorkflowRequest(BaseModel):
@@ -30,8 +38,20 @@ class TriggerWorkflowRequest(BaseModel):
 
 
 @router.post("/run")
-def trigger_workflow_run(req: TriggerWorkflowRequest) -> Dict[str, Any]:
-    """Executes the complete LangGraph multi-node workflow on a data window."""
+def trigger_workflow_run(
+    req: TriggerWorkflowRequest,
+    user: AuthUser = Depends(get_current_user),
+) -> Dict[str, Any]:
+    """Executes the complete LangGraph multi-node workflow on a data window with project verification."""
+    if req.project_id and req.project_id != "default_project":
+        verify_project_ownership(req.project_id, user, required_role="editor")
+    else:
+        user_projs = repo.select("projects", filters={"owner_id": user.id})
+        if user_projs:
+            req.project_id = str(user_projs[0]["id"])
+        else:
+            created = repo.create_project(name=f"{user.display_name}'s MLOps Workspace", owner_id=user.id)
+            req.project_id = str(created["id"])
     data_path = Path("amda_notebook.ipynb/electricity-normalized.csv")
     model_path = Path("artifacts/models/ELEC2_Champion_Classifier/v1/model.joblib")
     prep_path = Path("artifacts/models/ELEC2_Champion_Classifier/v1/preprocessor.joblib")
@@ -75,7 +95,8 @@ def trigger_workflow_run(req: TriggerWorkflowRequest) -> Dict[str, Any]:
         "audit_trace": [],
     }
 
-    final_state = _AMDA_GRAPH.invoke(initial_state)
+    graph = get_amda_graph()
+    final_state = graph.invoke(initial_state)
 
     response_payload = {
         "run_id": run_id,
@@ -107,9 +128,16 @@ def trigger_workflow_run(req: TriggerWorkflowRequest) -> Dict[str, Any]:
 
 
 @router.get("/runs/{run_id}")
-def get_workflow_run(run_id: str) -> Dict[str, Any]:
-    """Retrieves an existing workflow run execution trace and results."""
+def get_workflow_run(
+    run_id: str,
+    user: AuthUser = Depends(get_current_user),
+) -> Dict[str, Any]:
+    """Retrieves an existing workflow run execution trace and results with project verification."""
     run = repo.get_by_id("workflow_runs", run_id)
     if not run:
         raise HTTPException(status_code=404, detail=f"Workflow run '{run_id}' not found")
+
+    if run.get("project_id"):
+        verify_project_ownership(run["project_id"], user, required_role="viewer")
+
     return run

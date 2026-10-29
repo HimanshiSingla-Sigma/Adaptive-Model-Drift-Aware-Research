@@ -1,0 +1,14 @@
+/* React Bits — TechText (TechText-JS-CSS), https://reactbits.dev. Fetched from the official registry (https://reactbits.dev/r/TechText-JS-CSS.json) on 2026-10-29; content unchanged. */
+.tech-text {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.tech-text-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

@@ -467,6 +467,7 @@ def persist_drift_cycle_to_supabase_tool(
         utility_scores={"severity": drift_severity},
         feasible_actions=[selected_action],
         evidence_snapshot={"candidate_accepted": candidate_accepted},
+        project_id=project_id,
     )
     policy_id = str(pol_dec.get("id", uuid.uuid4()))
 

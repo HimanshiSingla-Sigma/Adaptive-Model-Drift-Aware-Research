@@ -19,13 +19,13 @@ class TestPerformanceMetrics(unittest.TestCase):
     """Verifies degradation math, label independence, and window evaluation."""
 
     def test_higher_is_better_degradation(self):
-        """When accuracy drops from 0.80 to 0.70, degradation should be (0.80 - 0.70)/0.80 = 0.125."""
+        """U5 (absolute): accuracy 0.80 -> 0.70 gives degradation 0.80 - 0.70 = 0.10."""
         baseline = {"accuracy": 0.80, "f1": 0.80}
         current = {"accuracy": 0.70, "f1": 0.72}
 
         deg = calculate_performance_degradation(baseline, current)
-        self.assertAlmostEqual(deg["accuracy"], 0.125, places=3)
-        self.assertAlmostEqual(deg["f1"], 0.100, places=3)
+        self.assertAlmostEqual(deg["accuracy"], 0.100, places=3)
+        self.assertAlmostEqual(deg["f1"], 0.080, places=3)
 
     def test_higher_is_better_improvement(self):
         """When f1 improves from 0.80 to 0.88, degradation should be negative."""
@@ -33,7 +33,7 @@ class TestPerformanceMetrics(unittest.TestCase):
         current = {"f1": 0.88}
 
         deg = calculate_performance_degradation(baseline, current)
-        self.assertAlmostEqual(deg["f1"], -0.100, places=3)
+        self.assertAlmostEqual(deg["f1"], -0.080, places=3)
 
     def test_lower_is_better_degradation(self):
         """For loss/rmse/mae, higher current score represents degradation."""
@@ -42,7 +42,7 @@ class TestPerformanceMetrics(unittest.TestCase):
 
         deg = calculate_performance_degradation(baseline, current)
         self.assertAlmostEqual(deg["rmse"], 0.50, places=3)
-        self.assertAlmostEqual(deg["mae"], 0.20, places=3)
+        self.assertAlmostEqual(deg["mae"], 0.10, places=3)
 
     def test_window_performance_without_labels(self):
         """When y_true is None or empty, strictly return labels_available=False and no degradation."""

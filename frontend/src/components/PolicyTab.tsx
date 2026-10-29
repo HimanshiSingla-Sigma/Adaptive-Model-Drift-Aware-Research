@@ -1,5 +1,19 @@
-import React, { useState } from 'react';
-import { GitBranch, Sliders, ShieldCheck, Play, HelpCircle, CheckCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import {
+  GitBranch,
+  Sliders,
+  ShieldCheck,
+  Play,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  Scale,
+  Loader2,
+  Check,
+  ThumbsUp,
+  ThumbsDown,
+  Layers,
+} from 'lucide-react';
 import { api } from '../api/client';
 import { PolicyDecisionResult } from '../types';
 
@@ -30,143 +44,255 @@ export const PolicyTab: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    evaluatePolicy();
+  }, []);
+
   return (
-    <div>
-      <div className="card">
-        <div className="card-header">
-          <span className="card-title">
-            <GitBranch size={18} color="#3b82f6" /> Authoritative Deterministic Adaptation Engine (Algorithm 1)
-          </span>
-          <span className="badge badge-purple">Decoupled from LLM</span>
+    <div className="space-y-6 max-w-7xl mx-auto">
+      {/* Header */}
+      <div className="card bg-[#0e1422] border border-white/[0.08] p-6 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center font-bold">
+            <Scale size={20} />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-white tracking-tight">
+              Adaptation Policy What-If
+            </h1>
+            <p className="text-xs text-text-muted mt-0.5">
+              Evaluate policy v1.1 on hypothetical evidence. Nothing here is executed; real decisions are approved in AutoML Studio › Continuous Drift.
+            </p>
+          </div>
         </div>
 
-        <div className="grid-2">
-          {/* Controls */}
+        <div className="flex items-center gap-2">
+          <span className="badge badge-purple font-mono text-xs">
+            Variant: {variant}
+          </span>
+          <span className="badge badge-green font-mono text-xs">
+            Zero LLM Overrides
+          </span>
+        </div>
+      </div>
+
+      {/* Main Content Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Column: Interactive Simulation Sliders (5 cols) */}
+        <div className="lg:col-span-5 card p-5 rounded-2xl bg-[#0d1220] border border-white/[0.07] space-y-4">
+          <div className="flex items-center justify-between border-b border-white/[0.07] pb-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-text-secondary flex items-center gap-2">
+              <Sliders size={15} className="text-indigo-400" />
+              Hypothetical Evidence Inputs
+            </span>
+            <span className="text-[11px] font-mono text-text-muted">Interactive</span>
+          </div>
+
           <div>
-            <h4 style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', marginBottom: 12 }}>Input Evidence State (E_t)</h4>
-            
-            <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Policy Variant</label>
-              <select
-                value={variant}
-                onChange={(e) => setVariant(e.target.value)}
-                style={{ width: '100%', padding: '8px 12px', background: 'var(--bg-secondary)', color: 'white', border: '1px solid var(--border-color)', borderRadius: 6 }}
-              >
-                <option value="A0">A0: Full AMDA Adaptation Policy (Default)</option>
-                <option value="A1">A1: No Historical Model Reuse (Ablation)</option>
-                <option value="A2">A2: Zero Cost Awareness (lambda=0.0)</option>
-                <option value="B0">B0: Baseline - No Adaptation (Static Incumbent)</option>
-                <option value="B2">B2: Baseline - Naive Drift-Triggered Retraining</option>
-              </select>
-            </div>
+            <label className="block text-xs font-semibold text-text-secondary mb-1.5">
+              Policy Variant
+            </label>
+            <select
+              value={variant}
+              onChange={(e) => setVariant(e.target.value)}
+              className="w-full bg-[#111728] border border-white/10 text-xs text-white rounded-xl px-3.5 py-2 outline-none focus:border-indigo-500 transition"
+            >
+              <option value="A0">A0: Full AMDA Adaptation Policy (Default)</option>
+              <option value="A1">A1: No Historical Model Reuse (Ablation)</option>
+              <option value="A2">A2: Zero Cost Awareness (lambda=0.0)</option>
+              <option value="B0">B0: Baseline - No Adaptation (Static Incumbent)</option>
+              <option value="B2">B2: Baseline - Naive Retraining</option>
+            </select>
+          </div>
 
-            <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
-                Drift Severity S: <strong>{driftSeverity.toFixed(2)}</strong> (θ₁=0.05, θ₂=0.10)
-              </label>
-              <input
-                type="range"
-                min="0.00"
-                max="0.50"
-                step="0.01"
-                value={driftSeverity}
-                onChange={(e) => setDriftSeverity(parseFloat(e.target.value))}
-                style={{ width: '100%' }}
-              />
+          {/* Drift Severity Slider */}
+          <div className="p-3.5 rounded-xl bg-black/30 border border-white/[0.06] space-y-2">
+            <div className="flex justify-between items-center text-xs">
+              <span className="text-text-secondary">Drift severity D_t:</span>
+              <span className="font-mono font-bold text-indigo-400 text-sm">
+                {driftSeverity.toFixed(2)}
+              </span>
             </div>
-
-            <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
-                Performance Degradation Δ: <strong>{degradation.toFixed(2)}</strong> (τ_mod=0.05, τ_sev=0.10)
-              </label>
-              <input
-                type="range"
-                min="0.00"
-                max="0.50"
-                step="0.01"
-                value={degradation}
-                onChange={(e) => setDegradation(parseFloat(e.target.value))}
-                style={{ width: '100%' }}
-                disabled={!labelsAvailable}
-              />
+            <input
+              type="range"
+              min="0.00"
+              max="0.50"
+              step="0.01"
+              value={driftSeverity}
+              onChange={(e) => setDriftSeverity(parseFloat(e.target.value))}
+              className="w-full accent-indigo-500 cursor-pointer"
+            />
+            <div className="flex justify-between text-[10px] font-mono text-text-muted">
+              <span>0.00 (Low)</span>
+              <span>θ calibrated per batch size</span>
+              <span>0.50</span>
             </div>
+          </div>
 
-            <div style={{ display: 'flex', gap: 16, marginBottom: 16 }}>
-              <label style={{ fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <input
-                  type="checkbox"
-                  checked={labelsAvailable}
-                  onChange={(e) => setLabelsAvailable(e.target.checked)}
-                />
-                Labels Available in Current Window
-              </label>
+          {/* Degradation Slider */}
+          <div className="p-3.5 rounded-xl bg-black/30 border border-white/[0.06] space-y-2">
+            <div className="flex justify-between items-center text-xs">
+              <span className="text-text-secondary">Macro-F1 degradation Δ (absolute):</span>
+              <span className="font-mono font-bold text-amber-400 text-sm">
+                {degradation.toFixed(2)}
+              </span>
             </div>
+            <input
+              type="range"
+              min="0.00"
+              max="0.50"
+              step="0.01"
+              value={degradation}
+              onChange={(e) => setDegradation(parseFloat(e.target.value))}
+              className="w-full accent-amber-500 cursor-pointer"
+              disabled={!labelsAvailable}
+            />
+            <div className="flex justify-between text-[10px] font-mono text-text-muted">
+              <span>0.00 (Stable)</span>
+              <span>τ moderate 0.05</span>
+              <span>τ severe 0.10</span>
+              <span>0.50</span>
+            </div>
+          </div>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Active Estimator Family</label>
+          {/* Model Type & Labels */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-text-secondary mb-1">Model Family</label>
               <select
                 value={modelType}
                 onChange={(e) => setModelType(e.target.value)}
-                style={{ width: '100%', padding: '8px 12px', background: 'var(--bg-secondary)', color: 'white', border: '1px solid var(--border-color)', borderRadius: 6 }}
+                className="w-full bg-[#111728] border border-white/10 text-xs text-white rounded-xl px-2.5 py-1.5 outline-none focus:border-indigo-500"
               >
-                <option value="RandomForestClassifier">RandomForestClassifier (Tree Ensemble - UPDATE Incompatible)</option>
-                <option value="SGDClassifier">SGDClassifier (Linear - partial_fit UPDATE Compatible)</option>
+                <option value="RandomForestClassifier">Random Forest</option>
+                <option value="GradientBoostingClassifier">Gradient Boosting</option>
+                <option value="LogisticRegression">Logistic Regression</option>
               </select>
             </div>
-
-            <button className="btn-primary" onClick={evaluatePolicy} disabled={loading} style={{ width: '100%', padding: '10px 0' }}>
-              Evaluate Deterministic Policy (Algorithm 1)
-            </button>
+            <div>
+              <label className="block text-xs font-semibold text-text-secondary mb-1">Labels Available</label>
+              <select
+                value={labelsAvailable ? 'true' : 'false'}
+                onChange={(e) => setLabelsAvailable(e.target.value === 'true')}
+                className="w-full bg-[#111728] border border-white/10 text-xs text-white rounded-xl px-2.5 py-1.5 outline-none focus:border-indigo-500"
+              >
+                <option value="true">Yes (Supervised)</option>
+                <option value="false">No (Unlabeled)</option>
+              </select>
+            </div>
           </div>
 
-          {/* Decision Outcome */}
-          <div>
-            <h4 style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', marginBottom: 12 }}>Authoritative Decision Output</h4>
-            {decision ? (
-              <div style={{ background: 'rgba(255, 255, 255, 0.02)', border: '1px solid var(--border-color)', borderRadius: 8, padding: 16 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                  <span className="stat-label">Selected Action</span>
-                  <span className={`badge ${decision.selected_action === 'RETRAIN' ? 'badge-rose' : decision.selected_action === 'UPDATE' ? 'badge-amber' : decision.selected_action === 'REUSE' ? 'badge-purple' : 'badge-green'}`} style={{ fontSize: '1rem', padding: '6px 14px' }}>
-                    {decision.selected_action}
-                  </span>
-                </div>
+          <button
+            className="btn btn-primary w-full py-2.5 text-xs font-semibold flex items-center justify-center gap-2"
+            onClick={evaluatePolicy}
+            disabled={loading}
+          >
+            {loading ? (
+              <>
+                <Loader2 size={14} className="animate-spin" />
+                <span>Evaluating Algorithm 1...</span>
+              </>
+            ) : (
+              <>
+                <Play size={14} fill="currentColor" />
+                <span>Evaluate Deterministic Policy</span>
+              </>
+            )}
+          </button>
+        </div>
 
-                <div style={{ marginBottom: 12 }}>
-                  <span className="stat-label">Mathematical Rationale</span>
-                  <p style={{ fontSize: '0.88rem', marginTop: 4 }}>{decision.decision_reason}</p>
-                </div>
-
-                <div style={{ marginBottom: 12 }}>
-                  <span className="stat-label">Action Utility Scores U(a | E_t)</span>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginTop: 6 }}>
-                    {Object.entries(decision.utility_scores).map(([act, score]) => (
-                      <div key={act} style={{ background: 'var(--bg-secondary)', padding: 8, borderRadius: 6, textAlign: 'center' }}>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>{act}</div>
-                        <div style={{ fontSize: '0.95rem', fontWeight: 700, color: score > -100 ? '#60a5fa' : 'var(--text-muted)' }}>
-                          {score > -100 ? score.toFixed(3) : 'Infeasible'}
-                        </div>
-                      </div>
-                    ))}
+        {/* Right Column: Exact Mockup Adaptation Decision & Approvals (7 cols) */}
+        <div className="lg:col-span-7 space-y-5">
+          {decision ? (
+            <div className="space-y-4">
+              {/* Action Banner matching Figma Mockup */}
+              <div className="card p-5 rounded-2xl bg-gradient-to-r from-[#1b1528] via-[#141224] to-[#0d1020] border border-rose-500/30 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-center font-bold">
+                    <AlertCircle size={24} />
                   </div>
-                </div>
-
-                {Object.keys(decision.rejected_reasons).length > 0 && (
                   <div>
-                    <span className="stat-label">Infeasible Action Rejection Reasons</span>
-                    <ul style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: 4, paddingLeft: 18 }}>
-                      {Object.entries(decision.rejected_reasons).map(([act, r]) => (
-                        <li key={act}><strong>{act}:</strong> {r}</li>
-                      ))}
-                    </ul>
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400">
+                        Adaptation Recommendation
+                      </span>
+                      <span className="badge badge-rose text-[10px] font-mono">
+                        {decision.confidence != null
+                          ? `Q = ${(decision.confidence * 100).toFixed(1)}%${decision.evidence_snapshot?.confidence_assumed_certain ? ' (Δ assumed exact)' : ''}`
+                          : 'Q not applicable'}
+                      </span>
+                    </div>
+                    <div className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
+                      <span>Action:</span>
+                      <span className="text-rose-400 font-mono">{decision.selected_action}</span>
+                    </div>
                   </div>
+                </div>
+
+                <span className="text-[11px] text-text-muted self-end sm:self-auto">What-if only · not executable</span>
+              </div>
+
+              {/* Engine output: reason codes, evidence label and utilities */}
+              <div className="card p-5 rounded-2xl bg-[#0d1220] border border-white/[0.07] space-y-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-text-secondary flex items-center gap-2">
+                  <ShieldCheck size={15} className="text-emerald-400" />
+                  Reason Codes & Utilities
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(decision.reason_codes || []).map((rc) => (
+                    <span key={rc} className="badge badge-purple text-[10px] font-mono">{rc}</span>
+                  ))}
+                  {decision.evidence_label && (
+                    <span className="badge badge-secondary text-[10px] font-mono">R_t = {decision.evidence_label}</span>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                  {Object.entries(decision.utility_scores || {}).map(([act, u]) => (
+                    <div key={act} className="p-2.5 rounded-xl bg-black/30 border border-white/[0.05]">
+                      <div className="font-mono text-text-muted text-[10px]">U({act})</div>
+                      <div className="font-mono text-white">{Number(u).toFixed(4)}</div>
+                    </div>
+                  ))}
+                </div>
+                {decision.not_modelled && decision.not_modelled.length > 0 && (
+                  <div className="text-[11px] text-text-muted">Not modelled: {decision.not_modelled.join(', ')}</div>
                 )}
               </div>
-            ) : (
-              <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-secondary)' }}>
-                Click <strong>Evaluate Deterministic Policy</strong> to run Algorithm 1.
+
+              {/* Decision Reason & Evidence */}
+              <div className="card p-5 rounded-2xl bg-[#0d1220] border border-white/[0.07] space-y-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-text-secondary">
+                  Mathematical Decision Reason
+                </span>
+                <p className="text-xs text-text-secondary leading-relaxed p-3.5 rounded-xl bg-black/40 border border-white/[0.05] font-mono">
+                  {decision.decision_reason}
+                </p>
               </div>
-            )}
-          </div>
+
+              {/* Rejected Alternatives */}
+              <div className="card p-5 rounded-2xl bg-[#0d1220] border border-white/[0.07] space-y-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-text-secondary">
+                  Other Actions and Why They Were Not Selected
+                </span>
+
+                <div className="space-y-2 text-xs">
+                  {Object.entries(decision.rejected_reasons).map(([act, reason]) => (
+                    <div key={act} className="p-3 rounded-xl bg-black/30 border border-white/[0.05] flex flex-wrap items-start justify-between gap-3">
+                      <span className="font-mono font-bold text-text-muted uppercase w-16 shrink-0">{act}:</span>
+                      <span className="text-text-muted text-[11px] leading-relaxed flex-1 min-w-0 break-words">{reason}</span>
+                      <span className="badge badge-secondary text-[9px] font-mono shrink-0">
+                        {decision.feasible_actions.includes(act) ? 'Lower utility' : 'Infeasible'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="card p-12 rounded-2xl bg-[#0d1220] border border-white/[0.07] text-center text-text-muted text-xs">
+              Click <strong>Evaluate Deterministic Policy</strong> to see the engine's decision.
+            </div>
+          )}
         </div>
       </div>
     </div>

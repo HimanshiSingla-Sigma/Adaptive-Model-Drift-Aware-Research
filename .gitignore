@@ -65,3 +65,17 @@ data/uploads/
 *.log
 scratch/
 tmp/
+
+# --- Deployment (see DEPLOYMENT.md) -----------------------------------------------------------------------------
+# Generated at runtime; durable copies live in Supabase Storage (AMDA_STORAGE_BACKEND=supabase)
+artifacts/*
+!artifacts/models/
+artifacts/models/*
+# ...except the ELEC2 research benchmark model the LangGraph & XAI screen needs on the server
+!artifacts/models/ELEC2_Champion_Classifier/
+!artifacts/models/ELEC2_Champion_Classifier/**
+amda_notebook.ipynb/elec2_artifacts/
+.vite/
+
+# Old iCloud-offloaded virtualenv kept aside (safe to delete)
+.venv.icloud-old/

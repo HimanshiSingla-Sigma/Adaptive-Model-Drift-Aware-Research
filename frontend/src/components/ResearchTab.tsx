@@ -13,6 +13,7 @@ import {
   TrendingUp,
   FileCode,
   FileText,
+  Loader2,
 } from 'lucide-react';
 
 export const ResearchTab: React.FC = () => {
@@ -90,176 +91,177 @@ export const ResearchTab: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20 text-text-muted">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mr-3" />
-        Loading research protocol and benchmark matrix...
+      <div className="flex items-center justify-center py-20 text-text-muted text-xs gap-2">
+        <Loader2 size={18} className="animate-spin text-indigo-400" />
+        <span>Loading research protocol and benchmark matrix...</span>
       </div>
     );
   }
 
-  // Identify full AMDA and baseline B0
-  const amdaFull = matrix.find((r) => r.policy_variant.includes('A0_AMDA_FULL'));
-  const baselineB0 = matrix.find((r) => r.policy_variant.includes('B0_NO_ADAPTATION'));
-  const f1Gain =
-    amdaFull && baselineB0
-      ? ((amdaFull.mean_macro_f1 - baselineB0.mean_macro_f1) * 100).toFixed(2)
-      : '0.00';
+  // Rows carry their provenance from the backend; none is currently produced by an experiment in this repository
+  const unverified = matrix.some((r: any) => String(r.provenance || '').startsWith('UNVERIFIED'));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-7xl mx-auto">
       {/* Top Banner / Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-border gap-4">
-        <div>
-          <h2 className="text-2xl font-bold flex items-center gap-2">
-            <FileSpreadsheet className="text-primary w-6 h-6" />
-            Research Results & Benchmark Matrix
-          </h2>
-          <p className="text-sm text-text-muted">
-            Strict protocol v1.0 evaluation across 5 random seeds [42, 123, 456, 789, 1024] with paper-ready exports
-          </p>
+      <div className="card bg-[#0e1422] border border-[rgba(255,255,255,0.08)] p-6 rounded-2xl shadow-xl">
+        <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-white/[0.08] gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center font-bold">
+              <FileSpreadsheet size={20} />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-white tracking-tight">
+                Research Results & Benchmark Matrix
+              </h2>
+              <p className="text-xs text-text-muted mt-0.5">
+                Frozen evaluation protocol and the benchmark table shipped with the repository
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="badge badge-emerald flex items-center gap-1.5 text-xs">
+              <ShieldCheck size={13} />
+              Protocol v1.0 (Frozen) · runtime policy v1.1
+            </span>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="badge badge-accent flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            Protocol v1.0 (Frozen)
-          </span>
-          <span className="badge badge-primary flex items-center gap-1">
-            <Award className="w-3.5 h-3.5" />
-            Macro-F1 Gain: +{f1Gain}%
-          </span>
-        </div>
+
+        {/* Protocol Parameters Card */}
+        {protocol && (
+          <div className="pt-4">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-bold text-text-secondary uppercase tracking-wider flex items-center gap-1.5">
+                <Settings size={14} className="text-indigo-400" />
+                Evaluation Protocol Specifications
+              </span>
+              <span className="text-[11px] font-mono text-indigo-300">protocol_v1.yaml (frozen)</span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div className="p-3 bg-white/[0.02] rounded-xl border border-white/[0.06]">
+                <span className="text-text-muted block text-[11px] mb-1">Random Seeds (5)</span>
+                <span className="font-mono font-semibold text-text">
+                  [{protocol.seeds?.join(', ')}]
+                </span>
+              </div>
+              <div className="p-3 bg-white/[0.02] rounded-xl border border-white/[0.06]">
+                <span className="text-text-muted block text-[11px] mb-1">Drift Weights (α, β, γ)</span>
+                <span className="font-mono font-semibold text-text">
+                  α={protocol.weights?.alpha_ks}, β={protocol.weights?.beta_w}, γ={protocol.weights?.gamma_js}
+                </span>
+              </div>
+              <div className="p-3 bg-white/[0.02] rounded-xl border border-white/[0.06]">
+                <span className="text-text-muted block text-[11px] mb-1">Severity Thresholds (θ₁, θ₂)</span>
+                <span className="font-mono font-semibold text-text">
+                  θ₁={protocol.thresholds?.theta_1}, θ₂={protocol.thresholds?.theta_2}
+                </span>
+              </div>
+              <div className="p-3 bg-white/[0.02] rounded-xl border border-white/[0.06]">
+                <span className="text-text-muted block text-[11px] mb-1">Costs (Retrain / Update / Stale)</span>
+                <span className="font-mono font-semibold text-text">
+                  {protocol.costs?.c_retrain} / {protocol.costs?.c_update} / {protocol.costs?.c_stale}
+                </span>
+              </div>
+            </div>
+            <p className="text-[11px] text-text-muted mt-3 leading-relaxed">
+              The running system uses the approved v1.1 amendments (protocol_v1_1.yaml): severity thresholds calibrated
+              per batch size (U1), absolute degradation (U5), lower-bound utility at 95% (U3) with λ = 0.5 and costs
+              retrain 1.0 / update 0.3 / reuse 0.1, and RETRAIN on the labelled batch window (U13).
+            </p>
+          </div>
+        )}
       </div>
-
-      {/* Protocol Parameters Card */}
-      {protocol && (
-        <div className="card bg-surface-elevated/40">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-sm uppercase tracking-wider text-text-muted flex items-center gap-2">
-              <Settings className="w-4 h-4 text-accent" />
-              Evaluation Protocol Specifications
-            </h3>
-            <span className="text-xs font-mono text-accent">Status: Immutable Baseline</span>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-            <div className="p-3 bg-surface rounded border border-border/60">
-              <span className="text-text-muted block mb-1">Random Seeds (5)</span>
-              <span className="font-mono font-semibold text-text">
-                [{protocol.seeds?.join(', ')}]
-              </span>
-            </div>
-            <div className="p-3 bg-surface rounded border border-border/60">
-              <span className="text-text-muted block mb-1">Drift Weights (α, β, γ)</span>
-              <span className="font-mono font-semibold text-text">
-                α={protocol.weights?.alpha_ks}, β={protocol.weights?.beta_w}, γ={protocol.weights?.gamma_js}
-              </span>
-            </div>
-            <div className="p-3 bg-surface rounded border border-border/60">
-              <span className="text-text-muted block mb-1">Severity Thresholds (θ₁, θ₂)</span>
-              <span className="font-mono font-semibold text-text">
-                θ₁={protocol.thresholds?.theta_1}, θ₂={protocol.thresholds?.theta_2}
-              </span>
-            </div>
-            <div className="p-3 bg-surface rounded border border-border/60">
-              <span className="text-text-muted block mb-1">Costs (Retrain / Update / Stale)</span>
-              <span className="font-mono font-semibold text-text">
-                {protocol.costs?.c_retrain} / {protocol.costs?.c_update} / {protocol.costs?.c_stale}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Benchmark Matrix Table */}
       <div className="card">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-semibold flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-primary" />
-            Verified Policy Comparative Matrix (ELEC2 Stream)
-          </h3>
-          <span className="text-xs text-text-muted font-mono">
-            N = 5 runs per policy | Holdout Test Evaluated
+        <div className="card-header pb-3 mb-4 flex items-center justify-between">
+          <span className="card-title text-base font-bold flex items-center gap-2">
+            <TrendingUp size={18} className="text-indigo-400" />
+            Policy Comparison Table (ELEC2) — {unverified ? 'unverified' : 'as reported'}
           </span>
         </div>
+        {unverified && (
+          <div className="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed">
+            These numbers are hard-coded in the API. No experiment in this repository produces them, and they were
+            not computed under policy v1.1. Do not cite them as results until they are regenerated by a benchmark run.
+          </div>
+        )}
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+        <div className="amda-table-container">
+          <table className="amda-table text-xs w-full">
             <thead>
-              <tr className="border-b border-border text-xs uppercase text-text-muted font-semibold bg-surface-elevated/60">
-                <th className="py-3 px-4">Dataset</th>
-                <th className="py-3 px-4">Policy Variant</th>
-                <th className="py-3 px-4">Mean Macro-F1 (± σ)</th>
-                <th className="py-3 px-4">Mean Accuracy</th>
-                <th className="py-3 px-4">Adaptation Rate</th>
-                <th className="py-3 px-4">Compute Cost Index</th>
-                <th className="py-3 px-4">Efficiency</th>
+              <tr>
+                <th className="py-2.5 px-3 text-left">Dataset</th>
+                <th className="py-2.5 px-3 text-left">Policy Variant</th>
+                <th className="py-2.5 px-3 text-right">Mean Macro-F1 (± σ)</th>
+                <th className="py-2.5 px-3 text-right">Mean Accuracy</th>
+                <th className="py-2.5 px-3 text-center">Adaptation Rate</th>
+                <th className="py-2.5 px-3 text-right">Compute Cost Index</th>
+                <th className="py-2.5 px-3 text-center">Role</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/60 font-mono text-xs">
+            <tbody className="divide-y divide-white/[0.04] font-mono text-xs">
               {matrix.map((row, idx) => {
                 const isAMDA = row.policy_variant.includes('A0_AMDA_FULL');
                 const isNoAdapt = row.policy_variant.includes('B0_NO_ADAPTATION');
                 return (
                   <tr
                     key={idx}
-                    className={`hover:bg-surface-elevated/40 transition-colors ${
-                      isAMDA ? 'bg-primary/5 font-semibold text-text' : ''
+                    className={`hover:bg-white/[0.02] transition ${
+                      isAMDA ? 'bg-indigo-500/[0.06]' : ''
                     }`}
                   >
-                    <td className="py-3 px-4 text-text-muted font-sans font-medium">
+                    <td className="py-3 px-3 text-text-muted font-sans font-medium">
                       {row.dataset}
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-3">
                       <div className="flex items-center gap-1.5 font-sans">
-                        {isAMDA && <Award className="w-3.5 h-3.5 text-primary flex-shrink-0" />}
-                        <span className={isAMDA ? 'text-primary font-bold' : isNoAdapt ? 'text-error' : ''}>
+                        {isAMDA && <Award size={13} className="text-indigo-400 flex-shrink-0" />}
+                        <span className={isAMDA ? 'text-indigo-300 font-bold' : isNoAdapt ? 'text-rose-400' : 'text-text'}>
                           {row.policy_variant}
                         </span>
                       </div>
                     </td>
-                    <td className="py-3 px-4">
-                      <span className={isAMDA ? 'text-accent font-bold' : ''}>
+                    <td className="py-3 px-3 text-right">
+                      <span className={isAMDA ? 'text-emerald-400 font-bold' : 'text-text'}>
                         {row.mean_macro_f1.toFixed(4)}
                       </span>{' '}
-                      <span className="text-text-muted text-[11px]">
+                      <span className="text-text-muted text-[10px]">
                         ± {row.std_macro_f1.toFixed(4)}
                       </span>
                     </td>
-                    <td className="py-3 px-4">{(row.mean_accuracy * 100).toFixed(2)}%</td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-2">
-                        <div className="w-16 bg-surface-elevated rounded-full h-1.5 overflow-hidden">
+                    <td className="py-3 px-3 text-right text-text-secondary">
+                      {(row.mean_accuracy * 100).toFixed(2)}%
+                    </td>
+                    <td className="py-3 px-3">
+                      <div className="flex items-center justify-center gap-2">
+                        <div className="w-16 bg-black/40 rounded-full h-1.5 overflow-hidden border border-white/10">
                           <div
-                            className="bg-primary h-full"
+                            className="bg-indigo-500 h-full rounded-full"
                             style={{ width: `${Math.min(row.adaptation_rate * 100, 100)}%` }}
                           />
                         </div>
-                        <span>{(row.adaptation_rate * 100).toFixed(0)}%</span>
+                        <span className="text-[11px]">{(row.adaptation_rate * 100).toFixed(0)}%</span>
                       </div>
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-3 text-right">
                       <span
                         className={
                           row.compute_cost_index > 1.0
-                            ? 'text-warning'
+                            ? 'text-amber-400'
                             : row.compute_cost_index === 0
                             ? 'text-text-muted'
-                            : 'text-accent'
+                            : 'text-emerald-400'
                         }
                       >
                         {row.compute_cost_index.toFixed(2)}x
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-sans">
-                      {isAMDA ? (
-                        <span className="badge badge-accent text-[10px]">Optimal Pareto</span>
-                      ) : isNoAdapt ? (
-                        <span className="badge badge-error text-[10px]">Drift Decayed</span>
-                      ) : row.compute_cost_index > 1.0 ? (
-                        <span className="badge badge-warning text-[10px]">Over-adapted</span>
-                      ) : (
-                        <span className="badge text-[10px]">Ablation</span>
-                      )}
+                    <td className="py-3 px-3 text-center font-sans">
+                      <span className="badge badge-neutral text-[10px]">
+                        {isAMDA ? 'Full policy' : isNoAdapt ? 'No adaptation' : 'Variant'}
+                      </span>
                     </td>
                   </tr>
                 );
@@ -271,27 +273,27 @@ export const ResearchTab: React.FC = () => {
 
       {/* Reproducible Paper-Ready Export Section */}
       <div className="card">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-3">
+        <div className="card-header flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-4 gap-3">
           <div>
-            <h3 className="font-semibold flex items-center gap-2">
-              <FileCode className="w-4 h-4 text-accent" />
-              Paper-Ready Reproducible Export
-            </h3>
-            <p className="text-xs text-text-muted">
-              Instantly generate camera-ready tables in Markdown, LaTeX, CSV, or raw JSON
+            <span className="card-title text-base font-bold flex items-center gap-2">
+              <FileCode size={18} className="text-indigo-400" />
+              Table Export
+            </span>
+            <p className="text-xs text-text-muted mt-0.5">
+              Export the table above in Markdown, LaTeX, CSV or JSON (each row keeps its provenance)
             </p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
             {/* Format Selector Pills */}
-            <div className="flex bg-surface-elevated rounded-lg p-0.5 border border-border">
+            <div className="flex bg-black/40 rounded-lg p-0.5 border border-white/10">
               {(['markdown', 'latex', 'csv', 'json'] as const).map((fmt) => (
                 <button
                   key={fmt}
                   onClick={() => setExportFormat(fmt)}
-                  className={`px-3 py-1 text-xs rounded-md transition-all uppercase font-medium ${
+                  className={`px-3 py-1 text-xs rounded-md transition uppercase font-semibold ${
                     exportFormat === fmt
-                      ? 'bg-primary text-background font-bold shadow'
+                      ? 'bg-indigo-600 text-white shadow-sm'
                       : 'text-text-muted hover:text-text'
                   }`}
                 >
@@ -305,8 +307,8 @@ export const ResearchTab: React.FC = () => {
               className="btn btn-secondary text-xs flex items-center gap-1.5 py-1.5 px-3"
               disabled={exportLoading}
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-accent" /> : <Copy className="w-3.5 h-3.5" />}
-              {copied ? 'Copied!' : 'Copy'}
+              {copied ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+              <span>{copied ? 'Copied' : 'Copy'}</span>
             </button>
 
             <button
@@ -314,26 +316,26 @@ export const ResearchTab: React.FC = () => {
               className="btn btn-primary text-xs flex items-center gap-1.5 py-1.5 px-3"
               disabled={exportLoading}
             >
-              <Download className="w-3.5 h-3.5" />
-              Download
+              <Download size={13} />
+              <span>Download</span>
             </button>
           </div>
         </div>
 
         {/* Export Preview */}
-        <div className="mt-4">
+        <div>
           <div className="flex items-center justify-between text-xs text-text-muted mb-2 font-mono">
             <span>FORMAT: {exportFormat.toUpperCase()}</span>
             <span>{exportContent.length} bytes</span>
           </div>
-          <div className="bg-[#0b0f19] border border-border/80 rounded-lg p-4 font-mono text-xs overflow-x-auto max-h-96 text-text-muted">
+          <div className="code-block max-h-80 text-xs font-mono">
             {exportLoading ? (
-              <div className="flex items-center justify-center py-8 text-text-muted">
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary mr-2" />
-                Formatting output...
+              <div className="flex items-center justify-center py-8 text-text-muted gap-2">
+                <Loader2 size={16} className="animate-spin text-indigo-400" />
+                <span>Formatting output...</span>
               </div>
             ) : (
-              <pre className="whitespace-pre">{exportContent}</pre>
+              <pre className="whitespace-pre font-mono">{exportContent}</pre>
             )}
           </div>
         </div>

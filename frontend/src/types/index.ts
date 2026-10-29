@@ -88,6 +88,11 @@ export interface PolicyDecisionResult {
   feasible_actions: string[];
   rejected_reasons: Record<string, string>;
   evidence_snapshot: Record<string, any>;
+  reason_codes?: string[];
+  evidence_label?: string;
+  confidence?: number | null;
+  benefit_lower_bounds?: Record<string, number>;
+  not_modelled?: string[];
 }
 
 export interface WorkflowRunResult {
@@ -188,6 +193,9 @@ export interface SampleDatasetCatalogItem {
   row_count: number;
   feature_count: number;
   tags: string[];
+  batch_type?: 'baseline' | 'drifted';
+  drifted_pair_id?: string;
+  baseline_pair_id?: string;
 }
 
 export interface ToolExecutionLog {
@@ -202,6 +210,10 @@ export interface ToolExecutionLog {
 
 export interface AutoMLPipelineResult {
   status: string;
+  /** Registration outcome (decision U10): CHAMPION_BOOTSTRAPPED | BOOTSTRAP_REJECTED | CANDIDATE_* */
+  champion_status?: string;
+  bootstrap_gate?: any;
+  candidate_evaluation?: any;
   dataset_name: string;
   target_column: string;
   model_type: string;

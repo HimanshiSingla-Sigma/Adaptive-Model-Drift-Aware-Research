@@ -48,6 +48,14 @@ class TestGroqExplainer(unittest.TestCase):
         self.assertIn("+0.0450", summary)
         self.assertIn("PASSED", summary)
 
+    def test_no_candidate_is_not_reported_as_rejected(self):
+        """A SKIP trains no candidate, so the summary must not claim a failed validation."""
+        payload = dict(self.evidence_payload, candidate_validation=None)
+        payload["decision"] = dict(payload["decision"], selected_action="SKIP")
+        summary = synthesize_deterministic_evidence(payload)
+        self.assertNotIn("REJECTED", summary)
+        self.assertIn("Not run (no candidate trained", summary)
+
     def test_explain_adaptation_evidence_fallback(self):
         """When GROQ_API_KEY is unset or invalid, gracefully returns deterministic synthesis."""
         out = explain_adaptation_evidence(self.evidence_payload, groq_model="mock-model")

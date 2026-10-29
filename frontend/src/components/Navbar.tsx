@@ -2,16 +2,17 @@ import React from 'react';
 import {
   Activity,
   Layers,
-  BarChart3,
-  GitBranch,
+  Award,
   ShieldCheck,
   Cpu,
   FileSpreadsheet,
   Bot,
+  GitBranch,
   User,
   LogOut,
-  Database,
   Lock,
+  Database,
+  Sparkles,
 } from 'lucide-react';
 import { HealthStatus, AuthSession } from '../types';
 
@@ -33,68 +34,47 @@ export const Navbar: React.FC<NavbarProps> = ({
   onLogout,
 }) => {
   const tabs = [
-    { id: 'overview', label: 'Overview', icon: Activity },
     { id: 'automl', label: 'AutoML Studio', icon: Bot, isNew: true },
-    { id: 'data', label: 'Data Studio', icon: Layers },
-    { id: 'models', label: 'Champion Model', icon: BarChart3 },
+    { id: 'models', label: 'Champion & Lineage', icon: Award },
     { id: 'monitoring', label: 'Drift Monitor', icon: ShieldCheck },
-    { id: 'policy', label: 'Adaptation Policy', icon: GitBranch },
+    { id: 'policy', label: 'Policy Decider', icon: GitBranch },
     { id: 'orchestration', label: 'LangGraph & XAI', icon: Cpu },
-    { id: 'research', label: 'Research Exports', icon: FileSpreadsheet },
+    { id: 'data', label: 'Data Studio', icon: Layers },
+    { id: 'research', label: 'Research Benchmarks', icon: FileSpreadsheet },
+    { id: 'overview', label: 'Overview', icon: Activity },
   ];
 
+  const persistenceMode = health?.persistence?.mode || 'LOCAL_MEMORY';
+  const isSupabase = health?.persistence?.supabase_connected || persistenceMode.toLowerCase().includes('supabase');
+
   return (
-    <header
-      style={{
-        backgroundColor: 'var(--bg-secondary)',
-        borderBottom: '1px solid var(--border-color)',
-        position: 'sticky',
-        top: 0,
-        zIndex: 50,
-      }}
-    >
-      <div
-        style={{
-          maxWidth: 1440,
-          margin: '0 auto',
-          padding: '10px 24px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 16,
-        }}
-      >
-        {/* Brand */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: 8,
-              background: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 800,
-              fontSize: 17,
-              color: 'white',
-              boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)',
-            }}
-          >
+    <header className="sticky top-0 z-50 bg-[#0a0f1d]/90 backdrop-blur-md border-b border-[rgba(255,255,255,0.08)]">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        
+        {/* Brand Identity */}
+        <div 
+          onClick={() => setActiveTab('overview')}
+          className="flex items-center gap-3 cursor-pointer select-none flex-shrink-0 group"
+          title="AMDA Autonomous Adaptive MLOps Platform"
+        >
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center font-bold text-white text-base shadow-sm group-hover:shadow-[0_0_12px_rgba(99,102,241,0.5)] transition">
             A
           </div>
-          <div>
-            <div style={{ fontSize: '1.05rem', fontWeight: 700, letterSpacing: 0.5, lineHeight: 1.2 }}>
-              AMDA
+          <div className="hidden sm:block">
+            <div className="text-sm font-bold text-white tracking-tight flex items-center gap-1.5">
+              <span>AMDA</span>
+              <span className="text-[10px] font-mono font-medium px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                v1.0
+              </span>
             </div>
-            <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>
+            <div className="text-[10px] text-text-muted font-normal -mt-0.5 tracking-normal">
               Autonomous Adaptive MLOps
             </div>
           </div>
         </div>
 
-        {/* Tab Navigation */}
-        <nav style={{ display: 'flex', gap: 4, overflowX: 'auto' }}>
+        {/* Tab Navigation Menu */}
+        <nav className="flex items-center gap-1 overflow-x-auto py-1 scrollbar-none flex-1 max-w-4xl px-2">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -102,47 +82,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '7px 12px',
-                  borderRadius: 8,
-                  backgroundColor: isActive
-                    ? tab.id === 'automl'
-                      ? 'rgba(139, 92, 246, 0.2)'
-                      : 'rgba(59, 130, 246, 0.15)'
-                    : 'transparent',
-                  color: isActive
-                    ? tab.id === 'automl'
-                      ? '#a78bfa'
-                      : '#60a5fa'
-                    : 'var(--text-secondary)',
-                  border: isActive
-                    ? tab.id === 'automl'
-                      ? '1px solid rgba(139, 92, 246, 0.4)'
-                      : '1px solid rgba(59, 130, 246, 0.3)'
-                    : '1px solid transparent',
-                  fontSize: '0.82rem',
-                  fontWeight: isActive ? 600 : 500,
-                  transition: 'all 0.15s ease',
-                  whiteSpace: 'nowrap',
-                }}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap ${
+                  isActive
+                    ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-semibold shadow-sm'
+                    : 'text-text-secondary hover:text-text hover:bg-white/5 border border-transparent'
+                }`}
               >
-                <Icon size={15} />
+                <Icon size={14} className={isActive ? 'text-indigo-400' : 'text-text-muted'} />
                 <span>{tab.label}</span>
                 {tab.isNew && (
-                  <span
-                    style={{
-                      fontSize: '0.62rem',
-                      background: 'linear-gradient(135deg, #8b5cf6, #3b82f6)',
-                      color: 'white',
-                      padding: '1px 5px',
-                      borderRadius: 6,
-                      fontWeight: 700,
-                    }}
-                  >
-                    AI AGENT
+                  <span className="text-[9px] font-bold font-mono px-1 py-0.2 rounded bg-gradient-to-r from-violet-600 to-indigo-600 text-white">
+                    AGENT
                   </span>
                 )}
               </button>
@@ -150,91 +100,45 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
         </nav>
 
-        {/* Right Section: Cloud Badge & User Auth */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {health ? (
-            <span
-              className="badge badge-green"
-              style={{ textTransform: 'none', fontSize: '0.75rem', padding: '4px 8px' }}
-            >
-              <span
-                style={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: '50%',
-                  backgroundColor: '#10b981',
-                  display: 'inline-block',
-                }}
-              ></span>
-              {health.persistence.mode}
-            </span>
-          ) : (
-            <span className="badge badge-rose" style={{ textTransform: 'none', fontSize: '0.75rem' }}>
-              Offline
-            </span>
-          )}
+        {/* Right Section: Persistence Badge & User Authentication */}
+        <div className="flex items-center gap-2.5 flex-shrink-0">
+          {/* Persistence Mode Pill */}
+          <div 
+            className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-medium border bg-white/[0.03] border-white/10"
+            title={`Database Persistence: ${persistenceMode} (${isSupabase ? 'Hosted Supabase RLS' : 'Direct PostgreSQL / In-Memory Isolation'})`}
+          >
+            <span className={`status-dot ${isSupabase ? 'status-dot-emerald' : 'status-dot-blue'}`} />
+            <span className="text-text-secondary">{persistenceMode.toUpperCase()}</span>
+          </div>
 
+          {/* User Session */}
           {session ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '4px 10px',
-                  borderRadius: 8,
-                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                  border: '1px solid var(--border-color)',
-                  fontSize: '0.78rem',
-                }}
-              >
-                <User size={13} color="#60a5fa" />
-                <span style={{ fontWeight: 600, color: 'var(--text-color)' }}>
-                  {session.user.display_name}
+            <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10 text-xs text-text">
+                <User size={13} className="text-indigo-400" />
+                <span className="font-medium max-w-[110px] truncate">
+                  {session.user.display_name || session.user.email}
                 </span>
               </div>
               <button
                 onClick={onLogout}
                 title="Sign Out"
-                style={{
-                  padding: '5px 8px',
-                  borderRadius: 6,
-                  background: 'transparent',
-                  border: '1px solid var(--border-color)',
-                  color: 'var(--text-secondary)',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  fontSize: '0.75rem',
-                }}
+                className="p-1.5 rounded-lg text-text-muted hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition"
               >
-                <LogOut size={13} />
+                <LogOut size={14} />
               </button>
             </div>
           ) : (
             <button
               onClick={onOpenAuth}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '6px 14px',
-                borderRadius: 8,
-                background: 'linear-gradient(135deg, #2563eb, #4f46e5)',
-                color: 'white',
-                border: 'none',
-                fontWeight: 600,
-                fontSize: '0.78rem',
-                cursor: 'pointer',
-                boxShadow: '0 2px 8px rgba(37, 99, 235, 0.3)',
-              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/30 shadow-sm transition"
             >
-              <Lock size={13} />
-              <span>Sign In / Register</span>
+              <Lock size={12} />
+              <span>Sign In</span>
             </button>
           )}
         </div>
+
       </div>
     </header>
   );

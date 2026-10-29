@@ -85,8 +85,8 @@ class TestLangGraphWorkflow(unittest.TestCase):
         self.assertIsNotNone(final_state["xai_evidence"])
         self.assertIsNotNone(final_state["explanation"])
 
-    def test_workflow_severe_drift_without_labels_defers_training(self):
-        """When labels are missing, drift is detected, RETRAIN is selected, but training is safely deferred."""
+    def test_workflow_severe_drift_without_labels_does_not_adapt(self):
+        """Policy v1.1: without labels, drift is detected but benefit is unmeasurable, so no adaptation (SKIP)."""
         cur_data = np.random.normal(3.0, 1.5, size=(self.n_samples, self.n_features))
 
         initial_state: AgentState = {
@@ -107,9 +107,9 @@ class TestLangGraphWorkflow(unittest.TestCase):
 
         self.assertTrue(final_state["completed"])
         self.assertFalse(final_state["labels_available"])
-        self.assertEqual(final_state["selected_action"], "RETRAIN")
-        self.assertIsNone(final_state["candidate_model"])
-        self.assertEqual(final_state["execution_result"]["status"], "DEFERRED")
+        self.assertEqual(final_state["selected_action"], "SKIP")
+        self.assertIn("SKIP_UNSUPERVISED_DRIFT_UNVERIFIED", final_state["decision"]["reason_codes"])
+        self.assertIsNone(final_state.get("candidate_model"))
 
     def test_workflow_invalid_data_short_circuits_to_audit(self):
         """Invalid data (e.g. NaNs) must fail data quality and short-circuit directly to audit persistence."""
