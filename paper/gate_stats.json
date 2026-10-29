@@ -1,0 +1,9 @@
+{
+  "retrain_attempts": 528,
+  "rejections": 243,
+  "guardrail": 208,
+  "uncertainty": 35,
+  "guardrail_pct": 85.6,
+  "reuse_attempts": 36,
+  "reuse_rejections": 14
+}

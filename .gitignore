@@ -79,3 +79,6 @@ amda_notebook.ipynb/elec2_artifacts/
 
 # Old iCloud-offloaded virtualenv kept aside (safe to delete)
 .venv.icloud-old/
+
+# Intermediate experiment runs (merged into experiments/results/paper_v1, which is committed)
+experiments/results/run_*/

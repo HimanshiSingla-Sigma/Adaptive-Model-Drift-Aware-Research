@@ -1,0 +1,156 @@
+{
+  "combined_from": [
+    "experiments/results/run_20261030_000553",
+    "experiments/results/run_20261030_001614"
+  ],
+  "main": {
+    "protocol": "protocol_v1_1.yaml",
+    "policy_version": "amda_policy_v1.1",
+    "policy_config": {
+      "version": "amda_policy_v1.1",
+      "tau_perf_moderate": 0.05,
+      "tau_perf_severe": 0.1,
+      "confidence_level": 0.95,
+      "cost_lambda": 0.5,
+      "cost_retrain": 1.0,
+      "cost_update": 0.3,
+      "cost_reuse": 0.1,
+      "cost_skip": 0.0,
+      "min_sample_size": 50,
+      "min_update_samples": 30,
+      "min_validation_gain": 0.01,
+      "critical_missingness_delta": 0.4,
+      "update_capable_estimators": [
+        "SGDClassifier",
+        "SGDRegressor",
+        "PassiveAggressiveClassifier",
+        "MultinomialNB"
+      ],
+      "tie_break_order": [
+        "SKIP",
+        "REUSE",
+        "UPDATE",
+        "RETRAIN"
+      ]
+    },
+    "gate": {
+      "policy_version": "multi_metric_v1",
+      "margin_threshold": 0.01,
+      "accuracy_epsilon": 0.01,
+      "recall_epsilon": 0.03,
+      "precision_epsilon": 0.03,
+      "bootstrap_b": 1000,
+      "confidence_level": 0.95,
+      "seed": 42,
+      "min_holdout_samples": 20,
+      "min_class_support": 5
+    },
+    "gate_hash": "e1225fee0ebfff7b",
+    "seeds": [
+      42,
+      123,
+      456,
+      789,
+      1024
+    ],
+    "streams": [
+      "ELEC2",
+      "S1_STABLE",
+      "S2_COVARIATE",
+      "S3_PRIOR",
+      "S4_CONCEPT",
+      "S5_RECURRING",
+      "S6_TRANSIENT",
+      "S7_GRADUAL"
+    ],
+    "models": [
+      "rf",
+      "sgd"
+    ],
+    "weights": [
+      0.4,
+      0.3,
+      0.3
+    ],
+    "holdout_fraction": 0.2,
+    "period_b1": 5,
+    "python": "3.14.7",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "sklearn": "1.9.1",
+    "started": "2026-10-30T00:05:53",
+    "jobs": 520
+  },
+  "ablation_A0NG": {
+    "protocol": "protocol_v1_1.yaml",
+    "policy_version": "amda_policy_v1.1",
+    "policy_config": {
+      "version": "amda_policy_v1.1",
+      "tau_perf_moderate": 0.05,
+      "tau_perf_severe": 0.1,
+      "confidence_level": 0.95,
+      "cost_lambda": 0.5,
+      "cost_retrain": 1.0,
+      "cost_update": 0.3,
+      "cost_reuse": 0.1,
+      "cost_skip": 0.0,
+      "min_sample_size": 50,
+      "min_update_samples": 30,
+      "min_validation_gain": 0.01,
+      "critical_missingness_delta": 0.4,
+      "update_capable_estimators": [
+        "SGDClassifier",
+        "SGDRegressor",
+        "PassiveAggressiveClassifier",
+        "MultinomialNB"
+      ],
+      "tie_break_order": [
+        "SKIP",
+        "REUSE",
+        "UPDATE",
+        "RETRAIN"
+      ]
+    },
+    "gate": {
+      "policy_version": "multi_metric_v1",
+      "margin_threshold": 0.01,
+      "accuracy_epsilon": 0.01,
+      "recall_epsilon": 0.03,
+      "precision_epsilon": 0.03,
+      "bootstrap_b": 1000,
+      "confidence_level": 0.95,
+      "seed": 42,
+      "min_holdout_samples": 20,
+      "min_class_support": 5
+    },
+    "gate_hash": "e1225fee0ebfff7b",
+    "seeds": [
+      42,
+      123,
+      456,
+      789,
+      1024
+    ],
+    "streams": [
+      "ELEC2",
+      "S7_GRADUAL"
+    ],
+    "models": [
+      "rf",
+      "sgd"
+    ],
+    "weights": [
+      0.4,
+      0.3,
+      0.3
+    ],
+    "holdout_fraction": 0.2,
+    "period_b1": 5,
+    "python": "3.14.7",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "sklearn": "1.9.1",
+    "started": "2026-10-30T00:16:14",
+    "jobs": 20
+  }
+}
