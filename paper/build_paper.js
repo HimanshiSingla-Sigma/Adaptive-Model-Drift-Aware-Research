@@ -5,7 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const {
   Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, ImageRun, AlignmentType, WidthType,
-  BorderStyle, ShadingType, LevelFormat, Footer, PageNumber, HeadingLevel, TabStopType,
+  BorderStyle, ShadingType, LevelFormat, Header, Footer, PageNumber, HeadingLevel, TabStopType,
   Math: OMath, MathRun, MathFraction, MathSubScript, MathSuperScript, MathSubSuperScript, MathSum, MathRadical,
   MathRoundBrackets, MathCurlyBrackets, MathIntegral,
 } = require("docx");
@@ -90,71 +90,97 @@ function runs(text, base = {}) {
   if (last < text.length) out.push(...scripted(text.slice(last), base));
   return out;
 }
-const P = (text, opts = {}) => new Paragraph({
-  children: runs(text, { size: 22 }), alignment: opts.align ?? AlignmentType.JUSTIFIED,
-  spacing: { after: 120, line: 276 }, indent: opts.indent, keepNext: opts.keepNext,
-});
-const H1 = (text) => new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun({ text, font: FONT, bold: true, size: 26, color: "000000" })], spacing: { before: 280, after: 120 }, keepNext: true });
-const H2 = (text) => new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun({ text, font: FONT, bold: true, size: 23, color: "000000" })], spacing: { before: 200, after: 100 }, keepNext: true });
-const H3 = (text) => new Paragraph({ heading: HeadingLevel.HEADING_3, children: [new TextRun({ text, font: FONT, bold: true, italics: true, size: 22, color: "000000" })], spacing: { before: 140, after: 80 }, keepNext: true });
+// Paragraph flow in journal style: first-line indent and no gap between paragraphs, except the first paragraph after
+// a "block" (heading, caption, table, figure, equation, list), which starts flush left. Text that continues a
+// sentence after an equation therefore reads as one sentence.
+let afterBlock = true;
+const block = (x) => { afterBlock = true; return x; };
+const P = (text, opts = {}) => {
+  const indentFirst = !afterBlock && !opts.noIndent && opts.align === undefined;
+  afterBlock = false;
+  return new Paragraph({
+    children: runs(text, { size: 22 }), alignment: opts.align ?? AlignmentType.JUSTIFIED,
+    spacing: { before: 0, after: 60, line: 264 }, indent: indentFirst ? { firstLine: 340 } : opts.indent,
+    keepNext: opts.keepNext, widowControl: true,
+  });
+};
+const heading = (level, text, size, opts) => block(new Paragraph({
+  heading: level, keepNext: true, keepLines: true, spacing: opts.spacing,
+  children: [new TextRun({ text, font: FONT, size, color: "000000", bold: opts.bold, italics: opts.italics })],
+}));
+const H1 = (text) => heading(HeadingLevel.HEADING_1, text, 26, { bold: true, spacing: { before: 340, after: 140 } });
+const H2 = (text) => heading(HeadingLevel.HEADING_2, text, 23, { bold: true, spacing: { before: 240, after: 100 } });
+const H3 = (text) => heading(HeadingLevel.HEADING_3, text, 22, { italics: true, spacing: { before: 180, after: 80 } });
 // Numbered display equation: centred Word equation, number at the right margin. `label` records the number for
 // later references in the text (eq.label).
 const eq = {};
 const EQ = (parts, label) => {
   eqNo += 1;
   if (label) eq[label] = eqNo;
-  return new Paragraph({
+  return block(new Paragraph({
     children: [new TextRun({ text: "\t", font: FONT }), new OMath({ children: A(parts) }),
       new TextRun({ text: `\t(${eqNo})`, font: FONT, size: 22 })],
     tabStops: [{ type: TabStopType.CENTER, position: CONTENT_W / 2 }, { type: TabStopType.RIGHT, position: CONTENT_W }],
-    spacing: { before: 80, after: 120 }, keepLines: true,
-  });
+    spacing: { before: 120, after: 120 }, keepLines: true,
+  }));
 };
-// Proposition / proof blocks
-const PROP = (title, text) => new Paragraph({ children: [...runs(`**${title}** `, { size: 22 }), ...runs(text, { size: 22, italics: true })],
-  alignment: AlignmentType.JUSTIFIED, spacing: { before: 100, after: 80, line: 276 }, indent: { left: 360, right: 360 } });
-const PROOF = (text) => new Paragraph({ children: [...runs("*Proof.* ", { size: 22 }), ...runs(text + " □", { size: 22 })],
-  alignment: AlignmentType.JUSTIFIED, spacing: { after: 140, line: 276 }, indent: { left: 360, right: 360 } });
-const BUL = (text) => new Paragraph({ children: runs(text, { size: 22 }), numbering: { reference: "bullets", level: 0 }, spacing: { after: 60, line: 276 }, alignment: AlignmentType.JUSTIFIED });
-const NUM = (text) => new Paragraph({ children: runs(text, { size: 22 }), numbering: { reference: "contrib", level: 0 }, spacing: { after: 60, line: 276 }, alignment: AlignmentType.JUSTIFIED });
-const CAP = (text) => new Paragraph({ children: runs(text, { size: 20 }), alignment: AlignmentType.JUSTIFIED, spacing: { before: 60, after: 200 } });
-const TCAP = (text) => new Paragraph({ children: runs(text, { size: 20 }), alignment: AlignmentType.LEFT, spacing: { before: 160, after: 80 }, keepNext: true });
+// Proposition / proof blocks, set off by an indent on both sides
+const PROP = (title, text) => block(new Paragraph({ children: [...runs(`**${title}** `, { size: 22 }), ...runs(text, { size: 22, italics: true })],
+  alignment: AlignmentType.JUSTIFIED, spacing: { before: 140, after: 60, line: 264 }, indent: { left: 400, right: 400 }, keepNext: true }));
+const PROOF = (text) => block(new Paragraph({ children: [...runs("*Proof.* ", { size: 22 }), ...runs(text + "  □", { size: 22 })],
+  alignment: AlignmentType.JUSTIFIED, spacing: { after: 160, line: 264 }, indent: { left: 400, right: 400 } }));
+const BUL = (text) => block(new Paragraph({ children: runs(text, { size: 22 }), numbering: { reference: "bullets", level: 0 }, spacing: { after: 50, line: 264 }, alignment: AlignmentType.JUSTIFIED }));
+const NUM = (text) => block(new Paragraph({ children: runs(text, { size: 22 }), numbering: { reference: "contrib", level: 0 }, spacing: { after: 50, line: 264 }, alignment: AlignmentType.JUSTIFIED }));
+// Captions: 9 pt; figure captions below the figure, table captions above the table
+const CAP = (text) => block(new Paragraph({ children: runs(text, { size: 18 }), alignment: AlignmentType.JUSTIFIED, spacing: { before: 60, after: 240, line: 240 } }));
+const TCAP = (text) => block(new Paragraph({ children: runs(text, { size: 18 }), alignment: AlignmentType.JUSTIFIED, spacing: { before: 220, after: 80, line: 240 }, keepNext: true }));
 
 function figure(file, widthIn, caption) {
   const buf = fs.readFileSync(path.join(file));
   const png = { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
-  const w = Math.round(widthIn * 96);
+  const w = Math.round(Math.min(widthIn, 6.3) * 96);
   const h = Math.round((w * png.h) / png.w);
   return [
-    new Paragraph({ children: [new ImageRun({ type: "png", data: buf, transformation: { width: w, height: h },
+    block(new Paragraph({ children: [new ImageRun({ type: "png", data: buf, transformation: { width: w, height: h },
       altText: { title: caption.slice(0, 60), description: caption, name: path.basename(file) } })],
-      alignment: AlignmentType.CENTER, spacing: { before: 120, after: 40 }, keepNext: true }),
+      alignment: AlignmentType.CENTER, spacing: { before: 200, after: 60 }, keepNext: true })),
     CAP(caption),
   ];
 }
 
-const border = { style: BorderStyle.SINGLE, size: 4, color: "808080" };
-const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+// Three-line tables (thick top rule, thin rule under the header, thick bottom rule; no vertical lines).
+// opts.group = column index whose repeated values are shown once, with a hairline between groups.
+const THICK = { style: BorderStyle.SINGLE, size: 12, color: "000000" };
+const THIN = { style: BorderStyle.SINGLE, size: 6, color: "000000" };
+const HAIR = { style: BorderStyle.SINGLE, size: 2, color: "A6A6A6" };
+const NONE = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
 function table(header, rows, widths, opts = {}) {
   const total = widths.reduce((a, b) => a + b, 0);
-  const cell = (text, isHead, i) => new TableCell({
+  const g = opts.group;
+  const cell = (text, i, { head = false, top = NONE, bottom = NONE } = {}) => new TableCell({
     width: { size: widths[i], type: WidthType.DXA },
-    margins: { top: 50, bottom: 50, left: 80, right: 80 },
-    shading: isHead ? { fill: "E8E8E8", type: ShadingType.CLEAR, color: "auto" } : undefined,
-    borders: { top: isHead ? border : none, bottom: isHead ? border : none, left: none, right: none },
-    children: [new Paragraph({ children: runs(String(text), { size: opts.size ?? 18, bold: isHead }),
+    margins: { top: 45, bottom: 45, left: 70, right: 70 },
+    borders: { top, left: NONE, bottom, right: NONE },
+    // A blank cell still gets a run at the table's size, otherwise its line height falls back to the 11 pt default
+    children: [new Paragraph({ children: runs(String(text) === "" ? " " : String(text), { size: opts.size ?? 17, bold: head }),
+      run: { size: opts.size ?? 17 }, spacing: { before: 0, after: 0, line: 228 },
       alignment: i === 0 || opts.leftAll ? AlignmentType.LEFT : AlignmentType.CENTER })],
   });
-  const body = rows.map((r, ri) => new TableRow({ children: r.map((c, i) => {
-    const tc = cell(c, false, i);
-    if (ri === rows.length - 1) tc.options = tc.options; // bottom rule added below
-    return tc;
-  }) }));
-  return new Table({
-    width: { size: total, type: WidthType.DXA }, columnWidths: widths,
-    borders: { top: border, bottom: border, left: none, right: none, insideHorizontal: none, insideVertical: none },
-    rows: [new TableRow({ tableHeader: true, children: header.map((h, i) => cell(h, true, i)) }), ...body],
+  const body = rows.map((r, ri) => {
+    const newGroup = g !== undefined && ri > 0 && r[g] !== rows[ri - 1][g];
+    const shown = g !== undefined && ri > 0 && !newGroup ? r.map((c, i) => (i === g ? "" : c)) : r;
+    return new TableRow({ cantSplit: true, children: shown.map((c, i) => cell(c, i, {
+      top: newGroup ? HAIR : NONE, bottom: ri === rows.length - 1 ? THICK : NONE })) });
   });
+  afterBlock = true;
+  return [
+    new Table({
+      width: { size: total, type: WidthType.DXA }, columnWidths: widths, alignment: AlignmentType.CENTER,
+      borders: { top: THICK, left: NONE, bottom: THICK, right: NONE, insideHorizontal: NONE, insideVertical: NONE },
+      rows: [new TableRow({ tableHeader: true, cantSplit: true, children: header.map((h, i) => cell(h, i, { head: true, top: THICK, bottom: THIN })) }), ...body],
+    }),
+    new Paragraph({ children: [], spacing: { before: 0, after: 120 } }),
+  ];
 }
 
 // ---------------------------------------------------------------- tables from results
@@ -168,8 +194,8 @@ function elec2Table(model) {
     return [NAMES[v], `${f4(r.macro_f1_mean)} ± ${f4(r.macro_f1_sd)}`, f4(r.accuracy_mean), f1(r.cost_mean),
       f1(r.retrain_mean), f1(r.update_mean), f1(r.reuse_mean), f1(r.promotions_mean), f1(r.gate_rejections_mean)];
   });
-  return table(["Variant", "Macro-F1 (mean ± SD)", "Accuracy", "Cost", "RETRAIN", "UPDATE", "REUSE", "Promoted", "Gate-rejected"],
-    rows, [1700, 1500, 900, 760, 900, 880, 800, 960, 960]);
+  return table(["Variant", "Macro-F1", "Accuracy", "Cost", "Retrain", "Update", "Reuse", "Promoted", "Rejected"],
+    rows, [1900, 1500, 880, 760, 860, 860, 780, 920, 900]);
 }
 
 const SC = ["S1_STABLE", "S2_COVARIATE", "S3_PRIOR", "S4_CONCEPT", "S5_RECURRING", "S6_TRANSIENT", "S7_GRADUAL"];
@@ -192,8 +218,8 @@ function cmpTable() {
       signed(c.delta_cost_A0_minus_baseline, 1), `${c.batches_A0_better} / ${c.batches_A0_worse}`]);
   };
   for (const s of ["ELEC2", ...SC]) for (const m of ["rf", "sgd"]) for (const b of (m === "sgd" ? ["B1", "B2", "B3"] : ["B1", "B2"])) add(s, m, b);
-  return table(["Stream", "Model", "vs", "Δ macro-F1, A0 − baseline [95% CI]", "Δ cost", "Batches A0 better / worse"],
-    rows, [1700, 800, 600, 3060, 1000, 2200]);
+  return table(["Stream", "Model", "Baseline", "Δ macro-F1 [95% CI]", "Δ cost", "Batches better / worse"],
+    rows, [1700, 900, 1000, 3060, 1000, 1700], { group: 0 });
 }
 
 function recTable() {
@@ -252,13 +278,33 @@ const gateStats = JSON.parse(fs.readFileSync(path.join(__dirname, "gate_stats.js
 const body = [];
 const add = (...xs) => xs.flat().forEach((x) => body.push(x));
 
-add(new Paragraph({ children: [new TextRun({ text: "AMDA: Adaptive Model Drift-Aware Autonomous MLOps for Evidence-Based Machine Learning Model Adaptation", font: FONT, bold: true, size: 32 })], alignment: AlignmentType.CENTER, spacing: { after: 200 } }));
-add(new Paragraph({ children: [new TextRun({ text: "Himanshi Singla", font: FONT, size: 24 })], alignment: AlignmentType.CENTER, spacing: { after: 60 } }));
-add(new Paragraph({ children: [new TextRun({ text: "[Affiliation]  ·  [Corresponding author e-mail]", font: FONT, size: 22, italics: true })], alignment: AlignmentType.CENTER, spacing: { after: 280 } }));
+// ---------------------------------------------------------------- title block
+const T = (text, o = {}) => new TextRun({ text, font: FONT, ...o });
+add(new Paragraph({ children: [T("Research Article", { size: 18, smallCaps: true, color: "595959" })], alignment: AlignmentType.LEFT, spacing: { after: 240 },
+  border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: "000000", space: 4 } } }));
+add(new Paragraph({ children: [T("AMDA: Adaptive Model Drift-Aware Autonomous MLOps for Evidence-Based Machine Learning Model Adaptation", { bold: true, size: 34 })],
+  alignment: AlignmentType.LEFT, spacing: { after: 240, line: 300 } }));
+add(new Paragraph({ children: [T("Himanshi Singla", { size: 24 }), T("1,*", { size: 24, superScript: true })], spacing: { after: 100 } }));
+add(new Paragraph({ children: [T("1", { size: 18, superScript: true }), T("[Department], [Institution], [City], [Country]", { size: 18, italics: true })], spacing: { after: 20 } }));
+add(new Paragraph({ children: [T("*", { size: 18, superScript: true }), T("Corresponding author: [e-mail address]", { size: 18, italics: true })], spacing: { after: 320 } }));
 
-add(H1("Abstract"));
-add(P(`Deployed machine-learning models degrade when the data they serve changes, yet most maintenance policies answer only one question, whether to retrain, and they usually answer it from a single drift alarm. We present AMDA, an MLOps platform whose adaptation decision is an explicit, deterministic choice among four actions: SKIP, REUSE of a former champion, incremental UPDATE, and full RETRAIN. The choice is made from measured evidence. Distribution drift is scored per feature as a weighted combination of Kolmogorov–Smirnov, normalised Wasserstein-1 and Jensen–Shannon distances, with severity thresholds calibrated against a no-drift null for the actual batch sizes. Expected benefit is taken only from label-based performance and enters a cost-penalised utility through its 95% bootstrap lower bound. Every adapted model must pass a paired-bootstrap multi-metric gate before promotion; a language model may explain a decision but cannot change it. We evaluate AMDA prequentially on the ELEC2 electricity stream and on seven synthetic drift scenarios with known ground truth (five seeds, two learners, 540 runs), against static, periodic, drift-triggered and always-update baselines and three ablations. On concept and recurring drift AMDA recovers within one to two batches; under concept drift it exceeds drift-triggered retraining by ${f3(n.c_s4_b2.delta_f1_A0_minus_baseline)} macro-F1 (Random Forest) at a fraction of the cost of periodic retraining, while on stable, covariate-shift and prior-shift streams it avoids needless adaptation. On ELEC2 the full system trails drift-triggered retraining (${n.e_a0} vs ${n.e_b2}); an ablation shows that the decision policy itself is the strongest Random Forest variant (${n.e_a0ng}) and that the shortfall comes from the promotion gate rejecting candidates on small hold-outs. We report these trade-offs, and the conditions under which each policy wins, as the main findings.`));
-add(P("**Keywords:** concept drift; MLOps; model maintenance; model reuse; adaptive learning; bootstrap; candidate validation", { align: AlignmentType.LEFT }));
+// Abstract and keywords in a ruled, lightly shaded box: a one-cell table (docx-js writes paragraph borders in an
+// order Word's schema rejects, table borders are fine)
+const BOXLINE = { style: BorderStyle.SINGLE, size: 4, color: "8C8C8C" };
+const boxParas = [];
+const ABSTRACT = (text) => boxParas.push(new Paragraph({ children: [T("Abstract  ", { bold: true, size: 20 }), ...runs(text, { size: 20 })],
+  alignment: AlignmentType.JUSTIFIED, spacing: { after: 100, line: 252 } }));
+const KEYWORDS = (text) => {
+  boxParas.push(new Paragraph({ children: [T("Keywords  ", { bold: true, size: 20 }), ...runs(text, { size: 20 })], spacing: { line: 252 } }));
+  add(new Table({ width: { size: CONTENT_W, type: WidthType.DXA }, columnWidths: [CONTENT_W],
+    borders: { top: BOXLINE, left: BOXLINE, bottom: BOXLINE, right: BOXLINE, insideHorizontal: NONE, insideVertical: NONE },
+    rows: [new TableRow({ children: [new TableCell({ width: { size: CONTENT_W, type: WidthType.DXA },
+      shading: { type: ShadingType.CLEAR, fill: "F4F4F1", color: "auto" }, margins: { top: 160, bottom: 160, left: 200, right: 200 },
+      children: boxParas })] })] }));
+  add(block(new Paragraph({ children: [], spacing: { after: 200 } })));
+};
+ABSTRACT(`Deployed machine-learning models degrade when the data they serve changes, yet most maintenance policies answer only one question, whether to retrain, and they usually answer it from a single drift alarm. We present AMDA, an MLOps platform whose adaptation decision is an explicit, deterministic choice among four actions: SKIP, REUSE of a former champion, incremental UPDATE, and full RETRAIN. The choice is made from measured evidence. Distribution drift is scored per feature as a weighted combination of Kolmogorov–Smirnov, normalised Wasserstein-1 and Jensen–Shannon distances, with severity thresholds calibrated against a no-drift null for the actual batch sizes. Expected benefit is taken only from label-based performance and enters a cost-penalised utility through its 95% bootstrap lower bound. Every adapted model must pass a paired-bootstrap multi-metric gate before promotion; a language model may explain a decision but cannot change it. We evaluate AMDA prequentially on the ELEC2 electricity stream and on seven synthetic drift scenarios with known ground truth (five seeds, two learners, 540 runs), against static, periodic, drift-triggered and always-update baselines and three ablations. On concept and recurring drift AMDA recovers within one to two batches; under concept drift it exceeds drift-triggered retraining by ${f3(n.c_s4_b2.delta_f1_A0_minus_baseline)} macro-F1 (Random Forest) at a fraction of the cost of periodic retraining, while on stable, covariate-shift and prior-shift streams it avoids needless adaptation. On ELEC2 the full system trails drift-triggered retraining (${n.e_a0} vs ${n.e_b2}); an ablation shows that the decision policy itself is the strongest Random Forest variant (${n.e_a0ng}) and that the shortfall comes from the promotion gate rejecting candidates on small hold-outs. We report these trade-offs, and the conditions under which each policy wins, as the main findings.`);
+KEYWORDS("concept drift · MLOps · model maintenance · model reuse · adaptive learning · bootstrap · candidate validation");
 
 // 1 Introduction
 add(H1("1. Introduction"));
@@ -289,7 +335,6 @@ const lit = [
   ["Poray et al. [11], 2025", "Update frequency and data volume for model updates in virtual metrology.", "Evaluates update settings, not action choice.", "UPDATE is one candidate action, chosen only when its utility is highest."],
 ];
 add(table(["Study, year", "Contribution", "Gap", "What AMDA addresses"], lit, [2000, 2560, 2400, 2400], { size: 17, leftAll: true }));
-add(P(""));
 add(P("Across these studies three gaps recur: drift magnitude is used as a proxy for the benefit of acting; the action space is mostly retrain-or-not; and the step from a trained candidate to a deployed model is rarely gated by an explicit, statistically guarded comparison. AMDA addresses all three, treating drift as an input to the decision rather than as the decision itself."));
 
 // 3 Problem
@@ -463,9 +508,9 @@ add(H2("6.2 ELEC2"));
 add(P(`Tables 5 and 6 give the ELEC2 results. Every adaptive policy improves greatly on the static model (B0, ${n.e_b0} macro-F1 with the Random Forest). With the Random Forest, drift-triggered retraining (B2) reaches ${n.e_b2} at cost ${n.e_b2_cost}, while the full AMDA policy (A0) reaches ${n.e_a0} at cost ${n.e_a0_cost}; the difference A0 − B2 is ${ci(n.c_e_b2)}. A0 and periodic retraining (B1, ${n.e_b1}) are statistically indistinguishable, although B1 is much cheaper (cost ${n.e_b1_cost}).`));
 add(P(`The gate ablation explains the gap. With AMDA’s decisions but no gate (A0NG), the Random Forest reaches ${n.e_a0ng}, the best of all Random Forest variants, at a lower cost than A0 (${n.e_a0ng_cost}), because promoted models reduce later degradation. The difference A0 − A0NG is ${ci(n.c_e_ng)}. Across the five seeds A0 attempted ${gateStats.retrain_attempts} retrains on ELEC2 and the gate rejected ${gateStats.rejections}; ${gateStats.guardrail} of these rejections (${gateStats.guardrail_pct}%) were guardrail regressions (a loss in accuracy, macro precision or per-class recall beyond its tolerance, measured on a 68-row holdout) and ${gateStats.uncertainty} were uncertainty rejections. On a fast-moving stream, a model trained on the newest week is usually better on the next week than the incumbent, even when a small holdout cannot demonstrate it.`));
 add(P(`With the SGD learner, always updating (B3) is best (${n.e_sgd_b3} at cost ${n.e_sgd_b3_cost}); A0 reaches ${n.e_sgd_a0} at cost ${n.e_sgd_a0_cost}, choosing UPDATE on most batches but promoting few updates through the gate. Without the gate A0 reaches ${n.e_sgd_a0ng}. Fig. 5 shows the accuracy–cost positions of all variants.`));
-add(TCAP("**Table 5.** ELEC2 with the Random Forest: prequential results over 130 weekly batches (mean over 5 seeds; counts are per run)."));
+add(TCAP("**Table 5.** ELEC2 with the Random Forest: prequential results over 130 weekly batches. Macro-F1 is the mean \u00b1 SD over 5 seeds; Retrain, Update and Reuse count executed actions per run; Promoted and Rejected count candidates that passed or failed the gate."));
 add(elec2Table("rf"));
-add(TCAP("**Table 6.** ELEC2 with the SGD learner (UPDATE executed with partial_fit)."));
+add(TCAP("**Table 6.** ELEC2 with the SGD learner (UPDATE executed with partial_fit); columns as in Table 5."));
 add(elec2Table("sgd"));
 add(figure(path.join(RES, "fig_elec2_rf_f1_vs_cost.png"), 4.4, "**Fig. 5.** ELEC2, Random Forest: mean prequential macro-F1 (± SD over seeds) against total adaptation cost. The SGD counterpart is in the result files."));
 add(figure(path.join(RES, "fig_elec2_rf_timeseries.png"), 6.2, "**Fig. 6.** ELEC2, Random Forest, seed 42: macro-F1 per batch (four-batch moving mean) and A0’s actions; filled markers were promoted, open markers rejected by the gate."));
@@ -534,9 +579,14 @@ add(BUL("Delayed and partial labels, with confidence-aware decisions under label
 add(BUL("Platform execution of UPDATE for update-capable estimators."));
 add(BUL("Staleness and measured compute cost in the utility, and an evaluation of decisions taken by human approvers."));
 
-// Data availability
-add(H1("Data and Code Availability"));
-add(P("ELEC2 is available from OpenML (data id 151). The platform, the experiment runner, the analysis script, the raw per-batch results (runs.jsonl) and the configuration manifests are in the project repository (https://github.com/HimanshiSingla-Sigma/Adaptive-Model-Drift-Aware-Research)."));
+// Declarations (the items most journals require; bracketed text is for the author to complete)
+add(H1("Declarations"));
+const DECL = (label, text) => { afterBlock = true; add(P(`**${label}.** ${text}`)); };
+DECL("Funding", "[State funding sources, or “The author received no specific funding for this work.”]");
+DECL("Competing interests", "[State any competing interests, or “The author declares no competing interests.”]");
+DECL("Data availability", "ELEC2 is available from OpenML (data id 151). The raw per-batch results (runs.jsonl), configuration manifests and analysis tables are in the project repository.");
+DECL("Code availability", "The platform, the experiment runner (experiments/amda_experiments.py) and the analysis script (experiments/analyze_results.py) are available at https://github.com/HimanshiSingla-Sigma/Adaptive-Model-Drift-Aware-Research.");
+DECL("Author contributions", "[Describe each author’s contribution.]");
 
 // References
 add(H1("References"));
@@ -566,7 +616,9 @@ const refs = [
   "F. Pedregosa et al., “Scikit-learn: Machine learning in Python,” Journal of Machine Learning Research, vol. 12, pp. 2825–2830, 2011.",
   "F. Wilcoxon, “Individual comparisons by ranking methods,” Biometrics Bulletin, vol. 1, no. 6, pp. 80–83, 1945.",
 ];
-refs.forEach((r, i) => body.push(new Paragraph({ children: runs(`[${i + 1}] ${r}`, { size: 20 }), indent: { left: 480, hanging: 480 }, spacing: { after: 80 } })));
+refs.forEach((r, i) => body.push(new Paragraph({ children: [T(`[${i + 1}]\t`, { size: 19 }), ...runs(r, { size: 19 })],
+  tabStops: [{ type: TabStopType.LEFT, position: 480 }], indent: { left: 480, hanging: 480 }, alignment: AlignmentType.LEFT,
+  spacing: { after: 70, line: 240 } })));
 
 // ---------------------------------------------------------------- document
 const doc = new Document({
@@ -578,8 +630,18 @@ const doc = new Document({
     { reference: "contrib", levels: [{ level: 0, format: LevelFormat.DECIMAL, text: "(%1)", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 600, hanging: 400 } } } }] },
   ] },
   sections: [{
-    properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1440, bottom: 1440, left: 1440, right: 1440 } } },
-    footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 18 })] })] }) },
+    // First page carries the title block, so it has no running head
+    properties: { titlePage: true, page: { size: { width: 12240, height: 15840 }, margin: { top: 1440, bottom: 1300, left: 1440, right: 1440, header: 700, footer: 600 } } },
+    headers: {
+      default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT,
+        border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: "8C8C8C", space: 4 } },
+        children: [T("H. Singla · AMDA: evidence-based model adaptation under drift", { size: 17, italics: true, color: "404040" })] })] }),
+      first: new Header({ children: [new Paragraph({ children: [] })] }),
+    },
+    footers: {
+      default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 18 })] })] }),
+      first: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 18 })] })] }),
+    },
     children: body,
   }],
 });
