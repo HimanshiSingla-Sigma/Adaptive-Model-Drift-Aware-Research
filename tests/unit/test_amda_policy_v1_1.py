@@ -51,9 +51,34 @@ class TestPolicyV11(unittest.TestCase):
 
     def test_config_file_matches_frozen_values(self):
         cfg = load_policy_config()
-        self.assertEqual((cfg.cost_lambda, cfg.cost_retrain, cfg.cost_update, cfg.cost_reuse), (0.5, 1.0, 0.3, 0.1))
+        self.assertEqual(cfg.version, "amda_policy_v1.2")
+        # U14: lambda derived from the thresholds; fallback costs = most expensive measured cost of each action
+        self.assertEqual(cfg.cost_lambda, cfg.tau_perf_moderate / (cfg.tau_perf_severe * cfg.cost_retrain))
+        self.assertEqual((cfg.cost_lambda, cfg.cost_retrain, cfg.cost_update, cfg.cost_reuse), (0.5, 1.0, 0.76, 0.93))
         self.assertEqual((cfg.tau_perf_moderate, cfg.tau_perf_severe, cfg.min_sample_size), (0.05, 0.10, 50))
         self.assertEqual(cfg.tie_break_order, ("SKIP", "REUSE", "UPDATE", "RETRAIN"))
+
+    def test_measured_costs_per_estimator(self):
+        cfg = load_policy_config()
+        expected = {
+            "RandomForestClassifier": (1.0, 0.76, 0.29), "GradientBoostingClassifier": (1.0, 0.76, 0.18),
+            "LogisticRegression": (1.0, 0.76, 0.86), "DecisionTreeClassifier": (1.0, 0.76, 0.93),
+            "SGDClassifier": (1.0, 0.76, 0.90), "MultinomialNB": (1.0, 0.76, 0.93),   # unmeasured -> fallback
+        }
+        for est, (retrain, update, reuse) in expected.items():
+            c = cfg.for_estimator(est)
+            self.assertEqual((c.cost("RETRAIN"), c.cost("UPDATE"), c.cost("REUSE"), c.cost("SKIP")), (retrain, update, reuse, 0.0), est)
+        # The AutoML pipeline stores labels such as "random_forest"; they resolve to the same measured costs
+        self.assertEqual(cfg.for_estimator("random_forest").cost("REUSE"), 0.29)
+
+    def test_reuse_versus_retrain_follows_measured_cost(self):
+        """Same evidence: a returning regime with a slightly smaller measured reuse gain than the champion's loss.
+        Reuse is clearly cheaper for a Random Forest (0.29) and wins; for a Decision Tree it costs about as much as a
+        retrain (0.93), so the larger expected benefit of RETRAIN wins."""
+        cfg = load_policy_config()
+        for est, expected in (("RandomForestClassifier", "REUSE"), ("DecisionTreeClassifier", "RETRAIN")):
+            out = decide(_state(champion_degradation=0.985, champion_model_type=est, historical_candidates=(_hist(0.97),)), cfg)
+            self.assertEqual(out.selected_action, expected, f"{est}: {out.utility_scores}")
 
     # Scenario 1: no drift
     def test_no_drift_skips(self):

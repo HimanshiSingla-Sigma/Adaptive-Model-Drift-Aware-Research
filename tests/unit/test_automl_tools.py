@@ -15,6 +15,10 @@ from amda.agents.automl_tools import (
     preprocess_features_tool,
     transform_and_split_tool,
     TabularPreprocessor,
+    FoldPreprocessor,
+    SEARCH_SPACES,
+    build_estimator,
+    tune_hyperparameters_tool,
 )
 from amda.agents.automl_pipeline import run_automl_multi_agent_pipeline
 
@@ -186,7 +190,66 @@ class TestAutoMLTools(unittest.TestCase):
         self.assertEqual(result["status"], "success")
         self.assertIn("accuracy", result["metrics"])
         self.assertIn("macro_f1", result["metrics"])
-        self.assertEqual(len(result["tool_execution_logs"]), 6)
+        # clean, preprocess, split, tune (CV), train, explain, persist
+        self.assertEqual(len(result["tool_execution_logs"]), 7)
+        self.assertEqual([l["tool_name"] for l in result["tool_execution_logs"]][3], "tune_hyperparameters_tool")
+        self.assertTrue(result["hyperparameter_tuning"]["tuned"])
+        self.assertNotIn("X_train_raw", result["tool_execution_logs"][2]["details"])   # raw rows never leave the server
+
+
+class TestHyperparameterTuning(unittest.TestCase):
+    """Cross-validated grid search on the training partition (leakage-safe: preprocessing refitted per fold)."""
+
+    @classmethod
+    def setUpClass(cls):
+        rng = np.random.default_rng(7)
+        n = 240
+        cls.X = pd.DataFrame({
+            "a": rng.normal(0, 1, n), "b": rng.normal(5, 2, n), "c": rng.choice(["x", "y", "z"], n),
+        })
+        cls.X.loc[rng.random(n) < 0.05, "a"] = np.nan
+        cls.y = ((cls.X["a"].fillna(0) + 0.5 * (cls.X["c"] == "x")) > 0.2).astype(int).to_numpy()
+        cls.features = ["a", "b", "c"]
+
+    def test_best_params_come_from_the_grid_and_default_is_scored(self):
+        best, summary, log = tune_hyperparameters_tool(self.X, self.y, self.features, "decision_tree", seed=42, cv_folds=5)
+        grid = SEARCH_SPACES["decision_tree"]
+        self.assertTrue(summary["tuned"])
+        self.assertEqual(summary["cv_folds"], 5)
+        self.assertEqual(summary["candidates_evaluated"], len(grid["max_depth"]) * len(grid["min_samples_leaf"]))
+        for k, v in best.items():
+            self.assertIn(v, grid[k])
+        self.assertIsNotNone(summary["default_cv_macro_f1_mean"])   # the default setting is part of every grid
+        self.assertGreaterEqual(summary["best_cv_macro_f1_mean"], summary["default_cv_macro_f1_mean"])
+        self.assertEqual(log.tool_name, "tune_hyperparameters_tool")
+
+    def test_tuning_is_deterministic_for_a_seed(self):
+        a = tune_hyperparameters_tool(self.X, self.y, self.features, "logistic_regression", seed=3, cv_folds=4)
+        b = tune_hyperparameters_tool(self.X, self.y, self.features, "logistic_regression", seed=3, cv_folds=4)
+        self.assertEqual(a[0], b[0])
+        self.assertEqual(a[1]["candidates"], b[1]["candidates"])
+
+    def test_skips_when_a_class_is_too_small_for_cv(self):
+        y = np.zeros(len(self.y), dtype=int)
+        y[0] = 1   # one positive row: no stratified split is possible
+        best, summary, log = tune_hyperparameters_tool(self.X, y, self.features, "random_forest", cv_folds=5)
+        self.assertEqual(best, {})
+        self.assertFalse(summary["tuned"])
+        self.assertEqual(log.status, "skipped")
+
+    def test_fold_preprocessor_learns_only_from_the_rows_it_is_fitted_on(self):
+        half = self.X.iloc[:120]
+        fp = FoldPreprocessor(num_cols=["a", "b"], cat_cols=["c"]).fit(half)
+        refit = TabularPreprocessor(num_cols=["a", "b"], cat_cols=["c"]).fit(half)
+        np.testing.assert_allclose(fp.transform(self.X.iloc[120:]), refit.transform(self.X.iloc[120:]))
+        full = TabularPreprocessor(num_cols=["a", "b"], cat_cols=["c"]).fit(self.X)
+        self.assertFalse(np.allclose(fp.transform(self.X.iloc[120:]), full.transform(self.X.iloc[120:])))
+
+    def test_build_estimator_applies_tuned_values_over_defaults(self):
+        default, _ = build_estimator("random_forest", seed=1)
+        tuned, _ = build_estimator("rf", seed=1, hyperparameters={"max_depth": 10, "n_estimators": 200})
+        self.assertEqual((default.max_depth, default.n_estimators, default.min_samples_leaf), (None, 100, 2))
+        self.assertEqual((tuned.max_depth, tuned.n_estimators, tuned.min_samples_leaf), (10, 200, 2))
 
 
 if __name__ == "__main__":

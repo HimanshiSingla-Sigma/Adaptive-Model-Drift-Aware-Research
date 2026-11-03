@@ -1,4 +1,4 @@
-// Builds paper/AMDA_Research_Paper.docx from the experiment results (experiments/results/paper_v1/analysis)
+// Builds paper/AMDA_Research_Paper.docx from the experiment results (experiments/results/paper_v2/analysis)
 // and the figures. Tables are generated from the CSVs, so their numbers cannot drift from the runs.
 // Run: NODE_PATH=<dir with docx-js>/node_modules node paper/build_paper.js
 const fs = require("fs");
@@ -25,7 +25,7 @@ const integral = (body) => [new MathRun("\u222b "), ...A(body)];
 let eqNo = 0;
 
 const ROOT = path.resolve(__dirname, "..");
-const RES = path.join(ROOT, "experiments/results/paper_v1/analysis");
+const RES = path.join(ROOT, "experiments/results/paper_v2/analysis");
 const FIG = path.join(ROOT, "paper/figures");
 const OUT = path.join(ROOT, "paper/AMDA_Research_Paper.docx");
 const FONT = "Times New Roman";
@@ -40,6 +40,8 @@ function readCsv(file) {
 const summary = readCsv("summary.csv");
 const comps = readCsv("comparisons.csv");
 const recovery = readCsv("recovery.csv");
+const sens = readCsv("sensitivity.csv");
+const costs = JSON.parse(fs.readFileSync(path.join(ROOT, "experiments/results/costs_v1/costs.json"), "utf8"));
 const get = (stream, model, variant) => summary.find((r) => r.stream === stream && r.model === model && r.variant === variant);
 const cmp = (stream, model, base) => comps.find((r) => r.stream === stream && r.model === model && r.baseline === base);
 const rec = (stream, model, variant) => recovery.find((r) => r.stream === stream && r.model === model && r.variant === variant);
@@ -236,6 +238,38 @@ function recTable() {
     rows, [1500, 800, 2353, 2353, 2354]);
 }
 
+function sensitivityTable() {
+  const VN = { A0_RC05: "Relative costs × 0.5", A0_RC2: "Relative costs × 2", A0_L025: "λ = 0.25", A0_L1: "λ = 1.0" };
+  const rows = [];
+  for (const v of ["A0_RC05", "A0_RC2", "A0_L025", "A0_L1"]) for (const m of ["rf", "sgd"]) {
+    const r = sens.find((x) => x.variant === v && x.model === m);
+    if (!r) continue;
+    rows.push([VN[v], m === "rf" ? "RF" : "SGD", `${signed(r.d_f1_mean, 4)} [${signed(r.d_f1_min, 3)}, ${signed(r.d_f1_max, 3)}]`,
+      signed(r.d_cost_mean, 2), `${(100 * Number(r.agree_mean)).toFixed(1)}% (${(100 * Number(r.agree_min)).toFixed(0)}%)`,
+      `${r.ranking_flips} / ${r.ranking_comparisons}`]);
+  }
+  return table(["Assumption changed", "Model", "Δ macro-F1, mean [min, max]", "Δ cost", "Same action: mean (min)", "Ranking flips"],
+    rows, [2100, 800, 2360, 1000, 1700, 1400], { group: 0 });
+}
+
+const EST = [["rf", "Random Forest"], ["gb", "Gradient Boosting"], ["lr", "Logistic Regression"], ["dt", "Decision Tree"], ["sgd", "SGD"]];
+function costTable() {
+  const cell = (k, a) => {
+    const d = costs.summary[k].detail[a];
+    return d ? `${Number(costs.costs[k][a]).toFixed(2)} [${d.cpu_ratio_iqr[0].toFixed(2)}, ${d.cpu_ratio_iqr[1].toFixed(2)}]` : "n/a (not incremental)";
+  };
+  const rows = EST.map(([k, name]) => [name, (1000 * costs.summary[k].median_cpu_s.RETRAIN).toFixed(1), "1.00", cell(k, "UPDATE"), cell(k, "REUSE")]);
+  return table(["Estimator", "RETRAIN time (ms)", "c(RETRAIN)", "c(UPDATE)", "c(REUSE)"], rows, [2200, 1700, 1400, 2030, 2030]);
+}
+const costCheck = (() => {
+  const cvs = Object.values(costs.summary).map((v) => 100 * v.repeatability_median_cv);
+  const clock = Math.max(...Object.values(costs.checks.clock_agreement).map((c) => 100 * c.rel_diff));
+  const sc = Object.values(costs.checks.scaling);
+  const r2 = Math.min(...Object.values(costs.post_hoc_scaling.fits).map((f) => f.r2));
+  return { cvMin: Math.min(...cvs).toFixed(1), cvMax: Math.max(...cvs).toFixed(1), knownAnswer: (100 * costs.checks.known_answer.relative_error).toFixed(1),
+    clock: clock.toFixed(1), scalingFailed: sc.filter((c) => !c.pass).length, scalingTotal: sc.length, r2Min: (Math.floor(r2 * 1000) / 1000).toFixed(3) };
+})();
+
 function ablationTable() {
   const rows = [];
   const add = (s, m, b, label) => {
@@ -245,7 +279,7 @@ function ablationTable() {
   };
   for (const [s, m] of [["ELEC2", "rf"], ["ELEC2", "sgd"], ["S5_RECURRING", "rf"], ["S6_TRANSIENT", "rf"]]) add(s, m, "A1", "A0 vs A1 (REUSE disabled)");
   for (const [s, m] of [["ELEC2", "rf"], ["S1_STABLE", "rf"], ["S2_COVARIATE", "rf"], ["S3_PRIOR", "rf"], ["S7_GRADUAL", "rf"]]) add(s, m, "A2", "A0 vs A2 (λ = 0)");
-  for (const [s, m] of [["ELEC2", "rf"], ["ELEC2", "sgd"], ["S7_GRADUAL", "rf"], ["S7_GRADUAL", "sgd"]]) add(s, m, "A0NG", "A0 vs A0 without gate");
+  for (const [s, m] of [["ELEC2", "rf"], ["ELEC2", "sgd"], ["S3_PRIOR", "rf"], ["S7_GRADUAL", "rf"], ["S7_GRADUAL", "sgd"]]) add(s, m, "A0NG", "A0 vs A0 without gate");
   return table(["Stream", "Model", "Comparison", "Δ macro-F1 [95% CI]", "Δ cost"], rows, [1600, 800, 2700, 2960, 1300]);
 }
 
@@ -303,7 +337,7 @@ const KEYWORDS = (text) => {
       children: boxParas })] })] }));
   add(block(new Paragraph({ children: [], spacing: { after: 200 } })));
 };
-ABSTRACT(`Deployed machine-learning models degrade when the data they serve changes, yet most maintenance policies answer only one question, whether to retrain, and they usually answer it from a single drift alarm. We present AMDA, an MLOps platform whose adaptation decision is an explicit, deterministic choice among four actions: SKIP, REUSE of a former champion, incremental UPDATE, and full RETRAIN. The choice is made from measured evidence. Distribution drift is scored per feature as a weighted combination of Kolmogorov–Smirnov, normalised Wasserstein-1 and Jensen–Shannon distances, with severity thresholds calibrated against a no-drift null for the actual batch sizes. Expected benefit is taken only from label-based performance and enters a cost-penalised utility through its 95% bootstrap lower bound. Every adapted model must pass a paired-bootstrap multi-metric gate before promotion; a language model may explain a decision but cannot change it. We evaluate AMDA prequentially on the ELEC2 electricity stream and on seven synthetic drift scenarios with known ground truth (five seeds, two learners, 540 runs), against static, periodic, drift-triggered and always-update baselines and three ablations. On concept and recurring drift AMDA recovers within one to two batches; under concept drift it exceeds drift-triggered retraining by ${f3(n.c_s4_b2.delta_f1_A0_minus_baseline)} macro-F1 (Random Forest) at a fraction of the cost of periodic retraining, while on stable, covariate-shift and prior-shift streams it avoids needless adaptation. On ELEC2 the full system trails drift-triggered retraining (${n.e_a0} vs ${n.e_b2}); an ablation shows that the decision policy itself is the strongest Random Forest variant (${n.e_a0ng}) and that the shortfall comes from the promotion gate rejecting candidates on small hold-outs. We report these trade-offs, and the conditions under which each policy wins, as the main findings.`);
+ABSTRACT(`Deployed machine-learning models degrade when the data they serve changes, yet most maintenance policies answer only one question, whether to retrain, and they usually answer it from a single drift alarm. We present AMDA, an MLOps platform whose adaptation decision is an explicit, deterministic choice among four actions: SKIP, REUSE of a former champion, incremental UPDATE, and full RETRAIN. The choice is made from measured evidence. Distribution drift is scored per feature as a weighted combination of Kolmogorov–Smirnov, normalised Wasserstein-1 and Jensen–Shannon distances, with severity thresholds calibrated against a no-drift null for the actual batch sizes. Expected benefit is taken only from label-based performance and enters a cost-penalised utility through its 95% bootstrap lower bound. Every adapted model must pass a paired-bootstrap multi-metric gate before promotion; a language model may explain a decision but cannot change it. We evaluate AMDA prequentially on the ELEC2 electricity stream and on seven synthetic drift scenarios with known ground truth (five seeds, two learners, 920 runs), against static, periodic, drift-triggered and always-update baselines, three ablations and a sensitivity analysis of the cost assumptions. Adaptation costs are measured as the CPU time of each action relative to a retrain, and the cost weight is derived from the degradation thresholds. On concept and recurring drift AMDA recovers within one to two batches; under concept drift it exceeds drift-triggered retraining by ${f3(n.c_s4_b2.delta_f1_A0_minus_baseline)} macro-F1 (Random Forest) at a fraction of the cost of periodic retraining, while on stable, covariate-shift and prior-shift streams it avoids needless adaptation. On ELEC2 the full system trails drift-triggered retraining (${n.e_a0} vs ${n.e_b2}); an ablation shows that the decision policy itself is the strongest Random Forest variant (${n.e_a0ng}) and that the shortfall comes from the promotion gate rejecting candidates on small hold-outs. We report these trade-offs, and the conditions under which each policy wins, as the main findings.`);
 KEYWORDS("concept drift · MLOps · model maintenance · model reuse · adaptive learning · bootstrap · candidate validation");
 
 // 1 Introduction
@@ -311,7 +345,7 @@ add(H1("1. Introduction"));
 add(P("A model that performed well at deployment is evaluated against a world that keeps moving. Customer behaviour, prices, sensor calibration and seasonal regimes change the joint distribution of inputs and labels, a phenomenon studied as concept drift [12]–[14]. In production the consequence is operational: an organisation must decide, repeatedly and under budget, what to do with the deployed model. Engineering practice has converged on monitoring and automated retraining pipelines [15], [16], but the decision itself is still commonly reduced to a trigger: retrain on a schedule, or retrain when a drift detector fires."));
 add(P("That reduction loses information in two directions. First, distribution drift is not the same as harm. A covariate shift that leaves P(y|x) unchanged may cost nothing, while a pure concept change can leave the input distribution untouched and go unnoticed by an input-drift alarm [14]. Second, retraining is only one response. When an earlier regime returns, a previously deployed model may already be the best available model [6], [7]; an update-capable learner can be refreshed incrementally at a fraction of the cost of retraining [9], [11]; and often the correct response is to do nothing and record why [3], [8]."));
 add(P("AMDA (Adaptive Model Drift-Aware Autonomous MLOps) treats model maintenance as an evidence-based decision with four actions, RETRAIN, UPDATE, REUSE and SKIP, made by a deterministic engine whose inputs are measured quantities and whose output is auditable. It is implemented as a working platform (FastAPI back end, React front end, Supabase persistence, MLflow tracking) in which drift monitoring, decisions, human approval, candidate validation and promotion are first-class, logged steps. This paper describes the method and reports a controlled evaluation of the decision policy. Its contributions are:"));
-add(NUM("A **four-action adaptation policy** in which benefit comes only from label-based performance evidence, enters a cost-penalised utility through a one-sided 95% bootstrap lower bound, and fails closed when evidence is missing or not resamplable (Section 4.6)."));
+add(NUM("A **four-action adaptation policy** in which benefit comes only from label-based performance evidence, enters a cost-penalised utility through a one-sided 95% bootstrap lower bound, and fails closed when evidence is missing or not resamplable; the costs are measured per estimator as relative CPU time with a validated procedure, and the cost weight is derived rather than chosen (Section 4.6)."));
 add(NUM("A **calibrated drift-severity score** that combines Kolmogorov–Smirnov, normalised Wasserstein-1 and Jensen–Shannon distances per feature, with thresholds set at the 95th and 99th percentiles of a no-drift null for the actual reference and batch sizes (Section 4.5)."));
 add(NUM("**Compatibility-gated REUSE** of former champions, eligible only when the current batch lies within the calibrated no-drift distance of that model’s own training reference and its measured paired gain is positive, and a **multi-metric promotion gate** with per-class guardrails (Sections 4.5–4.7)."));
 add(NUM("A **prequential evaluation** on ELEC2 and seven synthetic drift scenarios against four baselines and three ablations, including an ablation that isolates the effect of the promotion gate, with every number produced by an open experiment runner that calls the platform’s own decision code (Sections 5–6)."));
@@ -380,17 +414,19 @@ add(H3("4.3.4 Data splitting"));
 add(P("The initial dataset is split into training, validation and test partitions of 70%, 10% and 20%, stratified by class when every class has at least two rows, with a fixed seed."));
 
 add(H2("4.4 Model Training"));
-add(P("The platform trains one model per request from a fixed menu of scikit-learn estimators [23]. The default is a Random Forest [20]; Gradient Boosting, Logistic Regression and a Decision Tree are also available, and an SGD classifier is used where incremental updates are required. Hyperparameters are fixed (Table 3); the platform performs no hyperparameter search, which keeps every retraining comparable. The first model of a project is registered as champion only if the lower bound of a 95% paired-bootstrap interval of its macro-F1 gain over the majority-class predictor is positive."));
-add(EQ([sub("Q", "0.025"), rb(cb([subsup("MacroF1", "b", "*"), rb("f"), " \u2212 ", subsup("MacroF1", "b", "*"), rb("majority")])), " > 0"], "firstgate"));
-add(TCAP("**Table 3.** Estimators and fixed hyperparameters (seed = run seed)."));
-add(table(["Model", "Hyperparameters"], [
-  ["Random Forest (default)", "n_estimators = 100, min_samples_leaf = 2"],
-  ["Gradient Boosting", "n_estimators = 100, max_depth = 4"],
-  ["Logistic Regression", "max_iter = 1000"],
-  ["Decision Tree", "max_depth = 8"],
-  ["SGD classifier (UPDATE experiments)", "loss = log-loss, α = 10⁻⁴; incremental refit with partial_fit"],
-  ["Preprocessing", "median imputation + standard scaling (numeric); mode imputation + ordinal encoding + min–max scaling (categorical)"],
-], [3000, 6360], { leftAll: true }));
+add(P("The platform trains one model per request from a fixed menu of scikit-learn estimators [23]. The default is a Random Forest [20]; Gradient Boosting, Logistic Regression and a Decision Tree are also available, and an SGD classifier is used where incremental updates are required. Hyperparameters are selected by a grid search with stratified k-fold cross-validation (k = 5 by default) on the training partition only, scored by macro-F1 (Table 3). Each fold refits the preprocessing on its own training rows, so no statistic of the held-out fold reaches imputation, scaling or encoding, and the validation and test partitions are never used for selection. Every grid contains the default setting, whose cross-validated score is reported next to the selected one. The selected values are stored with the model version and reused by every later RETRAIN, so tuning runs once per project and adaptation stays fast. The experiments of Section 5 use the default values, so that all policies are compared with the same learner."));
+add(P("The first model of a project becomes champion only if it beats chance (gate bootstrap_chance_v1): the lower bound of a 95% percentile bootstrap interval of its holdout macro-F1 minus the expected macro-F1 of guessing each class with its training frequency must be positive,"));
+add(EQ([sub("Q", "0.025"), rb(cb([subsup("MacroF1", "b", "*"), rb("f"), " − ", sub("MacroF1", "chance")])), " > 0,     ", sub("MacroF1", "chance"), " = ", frac("1", "K"), sum("k=1", "K", frac(["2 ", sub("p", "k"), " ", sub("q", "k")], [sub("p", "k"), " + ", sub("q", "k")]))], "firstgate"));
+add(P("where p_k and q_k are the holdout and training frequencies of class k. An earlier version compared the model with always predicting the majority class. Because that predictor scores far below chance on macro-F1, it admitted models trained on pure noise: in 40 noise datasets, 65% (default hyperparameters) and 68% (tuned) passed, against 0% and 2.5% with the chance baseline (experiments/gate_noise_check.py), while clearly learnable data still passed in 95–100% of cases."));
+add(TCAP("**Table 3.** Estimators, default hyperparameters and cross-validation search spaces (seed = run seed)."));
+add(table(["Model", "Defaults", "Search space"], [
+  ["Random Forest (default)", "n_estimators = 100, min_samples_leaf = 2", "n_estimators ∈ {100, 200}; max_depth ∈ {None, 10, 20}; min_samples_leaf ∈ {1, 2, 5}"],
+  ["Gradient Boosting", "n_estimators = 100, max_depth = 4", "n_estimators ∈ {100, 200}; learning_rate ∈ {0.05, 0.1}; max_depth ∈ {3, 4}"],
+  ["Logistic Regression", "C = 1, max_iter = 1000", "C ∈ {0.1, 1, 10}"],
+  ["Decision Tree", "max_depth = 8", "max_depth ∈ {4, 8, 12, None}; min_samples_leaf ∈ {1, 5, 10}"],
+  ["SGD classifier", "loss = log-loss, α = 10⁻⁴; partial_fit for UPDATE", "not tuned (used for the UPDATE experiments)"],
+  ["Preprocessing", "median imputation + standard scaling (numeric); mode imputation + ordinal encoding + min–max scaling (categorical)", "refitted inside every fold"],
+], [2000, 3500, 3860], { leftAll: true }));
 
 add(H2("4.5 Evidence Construction"));
 add(H3("4.5.1 Distribution drift"));
@@ -437,19 +473,27 @@ add(P("Benefit is never inferred from drift. For each feasible action it is the 
 add(EQ([sub("b", "t"), rb("a"), " = ", sub("LB", "0.95"), rb(sub("Δ", "t")), " for a ∈ {RETRAIN, UPDATE};   ", sub("b", "t"), rb("REUSE"), " = ", sub("max", ["k ∈ ", sub("ℰ", "t")]), " ", sub("LB", "0.95"), rb(sub("G", "t,k")), ";   ", sub("b", "t"), rb("SKIP"), " = 0"], "benefit"));
 add(P("and the utility of an action trades this benefit, scaled by the severe-degradation threshold τ = 0.10, against its cost:"));
 add(EQ([sub("U", "t"), rb("a"), " = ", frac([sub("b", "t"), rb("a")], "τ"), " − λ c", rb("a")], "utility"));
-add(P("with λ = 0.5, c(RETRAIN) = 1.0, c(UPDATE) = 0.3, c(REUSE) = 0.1 and c(SKIP) = 0. The selected action is"));
+add(P("with τ = 0.10 and c(SKIP) = 0; the costs c(a) and the weight λ are measured and derived in Section 4.6.3. The selected action is"));
 add(EQ([sub("a", "t"), " = ", sub("arg max", ["a ∈ ", sub("ℱ", "t")]), " ", sub("U", "t"), rb("a"), ",   ties broken in the order SKIP ≺ REUSE ≺ UPDATE ≺ RETRAIN"], "argmax"));
 add(P("and a non-SKIP action is returned only if U_t(a_t) > U_t(SKIP) = 0. When REUSE wins, the eligible model with the largest gain lower bound is proposed. The engine also reports, for each action, the bootstrap probability that its benefit exceeds the break-even value"));
 add(EQ(["β", rb("a"), " = λ τ ", rb(["c", rb("a"), " − c", rb("SKIP")]), ",     ", sub("Q", "t"), rb("a"), " = ", sup("P", "*"), rb([sup("b", "*"), rb("a"), " > β", rb("a")])], "confidence"));
 add(P("which is shown to the approver as the confidence of the recommendation."));
-add(H3("4.6.3 Properties"));
+add(H3("4.6.3 Measured adaptation costs"));
+add(P("Costs are measured, not assumed. For each estimator the platform can train, the cost of an action is the CPU time of executing it end to end, relative to RETRAIN on the same batch. RETRAIN fits a candidate on the batch, saves it, predicts the holdout with candidate and incumbent and runs the promotion gate; UPDATE does the same with an incremental refit; REUSE loads the archived model, predicts the batch with it and with the incumbent, and runs the gate. With T_t(a) the CPU time of action a on batch t,"));
+add(EQ(["c", rb("a"), " = ", sub("median", "t"), " ", frac([sub("T", "t"), rb("a")], [sub("T", "t"), rb("RETRAIN")]), ",     c", rb("RETRAIN"), " = 1,   c", rb("SKIP"), " = 0"], "cost"));
+add(P("Times were taken single-threaded, with one warm-up execution discarded and three repetitions per batch, on every batch of ELEC2 (336 rows) and S1 (500 rows) (Table 4). The weight λ is derived rather than chosen. Requiring that RETRAIN be selected only when the champion has lost more than the moderate threshold τ_{moderate} = 0.05 with 95% confidence gives, by Proposition 2 below,"));
+add(EQ(["λ = ", frac(sub("τ", "moderate"), [sub("τ", "severe"), " · c", rb("RETRAIN")]), " = ", frac("0.05", "0.10 · 1"), " = 0.5"], "lambda"));
+add(TCAP("**Table 4.** Measured relative costs c(a): median over batches, interquartile range in brackets; RETRAIN time is the median CPU time of one retrain."));
+add(costTable());
+add(P(`The measurement was checked against criteria fixed before measuring. Repeated measurements agree (median coefficient of variation ${costCheck.cvMin}–${costCheck.cvMax}%), a fourfold CPU workload is measured within ${costCheck.knownAnswer}% of four times the single workload, the timer's own overhead is negligible, and cost ratios from the CPU clock and the wall clock agree within ${costCheck.clock}%. The pre-registered scaling check, which expected time to grow in proportion to batch size, failed for ${costCheck.scalingFailed} of ${costCheck.scalingTotal} actions: every action carries a large overhead that does not depend on batch size (the gate's bootstrap and saving the model), which flattens the growth. A model with a fixed part plus a part that follows the algorithm's complexity (n log n for tree training, n otherwise), fitted afterwards to the same measurements, explains the times with R² ≥ ${costCheck.r2Min}. This overhead is why UPDATE and REUSE cost almost as much as RETRAIN for estimators that train in milliseconds (Logistic Regression, Decision Tree, SGD), while REUSE costs a fraction of a retrain for the ensembles. Estimators without their own measurement use the most expensive measured cost of each action (UPDATE 0.76, REUSE 0.93). The ratios depend on batch size and hardware, so they are re-measured with the same script when either changes.`));
+add(H3("4.6.4 Properties"));
 add(P("Two properties follow directly from (" + eq.feasible + ")–(" + eq.argmax + ") and are useful for audit and for interpreting the experiments."));
 add(PROP("Proposition 1 (fail-closed adaptation).", "If the labels of batch t are unavailable, or the degradation of the champion cannot be resampled, and no eligible former champion exists, then a_t = SKIP."));
 add(PROOF(`Without labels or resamplable evidence RETRAIN and UPDATE are removed from ℱ_t (Section 4.6.1), and REUSE is infeasible because ℰ_t = ∅. Hence ℱ_t = {SKIP} and (${eq.argmax}) returns SKIP.`));
-add(PROP("Proposition 2 (break-even rule).", "An action a ∈ ℱ_t \\ {SKIP} can be selected only if b_t(a) > β(a) = λτc(a). With the configured values the thresholds are 0.05 for RETRAIN, 0.015 for UPDATE and 0.005 for REUSE in absolute macro-F1."));
+add(PROP("Proposition 2 (break-even rule).", "An action a ∈ ℱ_t \\ {SKIP} can be selected only if b_t(a) > β(a) = λτc(a). With λ = 0.5 and τ = 0.10 the threshold is 0.05 c(a) in absolute macro-F1: 0.05 for RETRAIN with every estimator, 0.038 for UPDATE of an SGD model, and for REUSE between 0.009 (Gradient Boosting) and 0.047 (Decision Tree)."));
 add(PROOF(`By (${eq.argmax}) a non-SKIP action needs U_t(a) > U_t(SKIP) = 0, which by (${eq.utility}) is b_t(a)/τ > λc(a), i.e. b_t(a) > λτc(a). Substituting λ = 0.5 and τ = 0.10 gives 0.05 c(a).`));
-add(P(`Proposition 2 makes the policy easy to read: RETRAIN requires 95% confidence that the champion has lost more than 0.05 macro-F1, which coincides with the moderate degradation threshold τ_moderate of the protocol. It also implies that when RETRAIN and UPDATE are both feasible they share the same benefit b_t, so UPDATE, the cheaper action, always has the higher utility. This is why the full policy never retrains an SGD champion in Section 6.`));
-add(H3("4.6.4 Executing RETRAIN, UPDATE, REUSE and SKIP"));
+add(P(`Proposition 2 makes the policy easy to read: RETRAIN requires 95% confidence that the champion has lost more than 0.05 macro-F1, which coincides with the moderate degradation threshold τ_{moderate} of the protocol. It also implies that when RETRAIN and UPDATE are both feasible they share the same benefit b_t, so UPDATE, the cheaper action, always has the higher utility. This is why the full policy never retrains an SGD champion in Section 6. Finally, RETRAIN’s benefit is the champion’s whole measured loss, an optimistic estimate that assumes the retrained model recovers all of it, while REUSE’s benefit is a gain already realised on the batch; when the two costs are close, as for a Decision Tree, RETRAIN can therefore outscore REUSE.`));
+add(H3("4.6.5 Executing RETRAIN, UPDATE, REUSE and SKIP"));
 add(P("**RETRAIN** trains a fresh candidate on the labelled rows of the triggering batch, holding out a stratified 20% for the gate; the old regime’s data is not mixed in, because recovering an old regime is the job of REUSE. **UPDATE** refits an update-capable champion incrementally on the same 80% of the batch, keeping its fitted preprocessing. **REUSE** proposes the eligible former champion with the highest gain lower bound. **SKIP** keeps the champion and records the most specific reason: stable stream, virtual drift confirmed by labels, insufficient or low-confidence evidence, or a data-quality block. Staleness and operational risk are not modelled in the utility; they are reported as such rather than estimated."));
 
 add(H2("4.7 Candidate Validation, Promotion and Audit"));
@@ -463,8 +507,8 @@ add(P("AMDA separates *what is decided* from *how the steps are sequenced*. Deci
 add(H3("4.8.1 Operational adaptation loop"));
 add(P("The loop that governs deployed models (Fig. 1B) is implemented as four services behind the REST API, invoked in sequence by the user interface. The *monitoring service* scores a batch against the champion’s recorded reference and stores a monitoring run with its drift, severity, missingness and performance evidence. The *decision service* rebuilds the decision state z_t from that stored run, verifies lineage (the run must refer to the current champion and its reference) and the integrity of the model artefacts, calls the engine and stores the decision with a fingerprint of its inputs. The *execution service* runs an approved action as a tracked job with explicit state transitions and idempotent retries. The *champion life-cycle service* applies the promotion gate of Section 4.7 and performs the atomic champion swap in the database. Each service fails closed: missing evidence, a lineage mismatch or an unreadable artefact produces a recorded SKIP or an error, never a guessed value."));
 add(H3("4.8.2 LangGraph analysis workflow"));
-add(P("For interactive analysis of a data window, the same steps are composed into a LangGraph [25] state graph. A typed state object carries the inputs (reference and current data, labels, incumbent model, baseline metrics) and accumulates the output of every node together with an audit trace. Table 4 lists the nine nodes."));
-add(TCAP("**Table 4.** Nodes of the LangGraph analysis workflow, in execution order."));
+add(P("For interactive analysis of a data window, the same steps are composed into a LangGraph [25] state graph. A typed state object carries the inputs (reference and current data, labels, incumbent model, baseline metrics) and accumulates the output of every node together with an audit trace. Table 5 lists the nine nodes."));
+add(TCAP("**Table 5.** Nodes of the LangGraph analysis workflow, in execution order."));
 add(table(["Node", "What it does"], [
   ["1  validate_data", "Rejects an empty window, non-finite values or fewer than 10 rows"],
   ["2  calculate_drift", "Per-feature KS, W₁, JS and PSI; severity s_j and drift score D_t (Eq. " + eq.severity + ")"],
@@ -488,8 +532,8 @@ add(P("Projects, datasets, model versions, reference states, monitoring runs, de
 add(H1("5. Experimental Setup"));
 add(H2("5.1 Datasets"));
 add(P(`**ELEC2.** The Australian New South Wales electricity market dataset [17], obtained from OpenML (data id 151; MD5 8ca97867d960ae029ae3a9ac2c923d34) [22], has 45,312 half-hourly records and a binary label indicating whether the price rose (UP, 19,237 rows) or fell (DOWN, 26,075 rows) relative to a 24-hour moving average. It has no missing values and no duplicate rows. We use seven features: day, period, nswprice, nswdemand, vicprice, vicdemand and transfer. The date attribute is excluded because it is a monotone time index: it would register as drift on every batch and cannot generalise to future periods. The stream is kept in chronological order; the first 1,344 rows (four weeks) train the initial champion, and the remainder forms 130 weekly batches of 336 rows.`));
-add(P("**Synthetic scenarios.** To test behaviour against known ground truth we generate seven streams covering the scenarios of the AMDA research protocol (Table 5). Five standard-normal features determine the label through a linear concept y = 1[w·x + ε > 0] with ε ~ N(0, 0.5²) and 5% label noise; concept B flips the sign of the first two weights of concept A. Each stream has an initial training set of 2,000 rows and 40 batches of 500 rows; the data depend on the run seed."));
-add(TCAP("**Table 5.** Synthetic drift scenarios (40 batches of 500 rows; change at batch 20 unless stated)."));
+add(P("**Synthetic scenarios.** To test behaviour against known ground truth we generate seven streams covering the scenarios of the AMDA research protocol (Table 6). Five standard-normal features determine the label through a linear concept y = 1[w·x + ε > 0] with ε ~ N(0, 0.5²) and 5% label noise; concept B flips the sign of the first two weights of concept A. Each stream has an initial training set of 2,000 rows and 40 batches of 500 rows; the data depend on the run seed."));
+add(TCAP("**Table 6.** Synthetic drift scenarios (40 batches of 500 rows; change at batch 20 unless stated)."));
 add(table(["Scenario", "What changes", "Expected correct behaviour"], [
   ["S1 stable", "Nothing", "SKIP throughout"],
   ["S2 covariate", "Mean of x₁, x₂ shifts by +1; concept unchanged", "Detect the shift; adapt only if performance falls"],
@@ -504,11 +548,12 @@ add(P("Evaluation is prequential (test-then-train) [18]: the deployed model pred
 add(BUL("**A0 (AMDA, full):** the decision engine of Section 4.6 with the promotion gate of Section 4.7."));
 add(BUL("**A1 (no REUSE):** A0 with the archive of former champions hidden from the engine."));
 add(BUL("**A2 (no cost):** A0 with λ = 0."));
-add(BUL("**A0 without gate (A0NG):** A0’s decisions, but every candidate is promoted without the gate; run on ELEC2 and S7 to isolate the gate’s effect."));
+add(BUL("**A0 without gate (A0NG):** A0’s decisions, but every candidate is promoted without the gate, to isolate the gate’s effect."));
+add(BUL("**Sensitivity variants:** A0 deciding with λ = 0.25 or 1.0, or with the relative costs of UPDATE and REUSE halved or doubled (Section 6.6)."));
 add(BUL("**B0 (static):** never adapts.  **B1 (periodic):** retrains every five batches.  **B2 (drift-triggered):** retrains whenever calibrated severity is moderate or high.  **B3 (always update):** updates incrementally on every batch (SGD only). Baselines promote their candidates without a gate, as in their original formulations."));
 add(P("Two learners are used: the platform’s default Random Forest, for which UPDATE is infeasible, and an SGD classifier, for which UPDATE is executed with partial_fit. The platform decides UPDATE but does not yet execute it; in these experiments the runner performs it."));
 add(H2("5.3 Metrics and Statistical Analysis"));
-add(P(`The primary metric is the mean prequential macro-F1 (${eq.preq}) over the T batches of a run, and the cost is the sum of the protocol costs of the executed actions, counted whether or not the candidate was promoted:`));
+add(P(`The primary metric is the mean prequential macro-F1 (${eq.preq}) over the T batches of a run, and the cost is the sum of the measured relative costs (Table 4) of the executed actions, counted whether or not the candidate was promoted, so that a cost of 1 equals one retrain of that learner:`));
 add(EQ([sup("F", "‾"), " = ", frac("1", "T"), sum("t=1", "T", sub("F1", "t")), ",       C = ", sum("t=1", "T", ["c", rb(sub("a", "t"))])], "metrics"));
 add(P("Accuracy is also reported. For a synthetic scenario whose first change occurs at batch t₀, the pre-change level and the recovery time are"));
 add(EQ([subsup("F", "pre", "‾"), " = ", frac("1", sub("t", "0")), sum("t<" + "t₀", "", sub("F1", "t")), ",     ", sub("τ", "rec"), " = min", cb(["t − ", sub("t", "0"), " : t ≥ ", sub("t", "0"), ",  ", sub("F1", "t"), " ≥ ", subsup("F", "pre", "‾"), " − 0.05,  ", sub("F1", "t+1"), " ≥ ", subsup("F", "pre", "‾"), " − 0.05"])], "recovery"));
@@ -517,8 +562,8 @@ add(EQ([sup("d", "‾"), " ± ", sub("t", "0.975, n−1"), " ", frac(sub("s", "d
 add(P("where s_d is the sample standard deviation of the d_i. As a descriptive check we also count the batches on which A0 is better or worse and give a Wilcoxon signed-rank test [24] on per-batch differences in the result files; consecutive batches are not independent, so those p-values are not used for inference."));
 
 add(H2("5.4 Implementation and Reproducibility"));
-add(P("The experiment runner (experiments/amda_experiments.py) calls the platform\u2019s own code for drift scores, threshold calibration, bootstrap evidence, the decision engine and the promotion gate, and runs with persistence forced to memory so that no experiment touches the production database. Table 6 lists the software and hardware. The main matrix (8 streams \u00d7 2 learners \u00d7 6\u20137 variants \u00d7 5 seeds = 520 runs) took 573 s on seven worker processes, and the 20 gate-ablation runs took 288 s. Each run directory stores a manifest with the policy and gate configuration, package versions and seeds; tables and figures are produced from the run files by experiments/analyze_results.py."));
-add(TCAP("**Table 6.** Software and hardware. Library versions for the experiments are those recorded in the run manifest."));
+add(P("The experiment runner (experiments/amda_experiments.py) calls the platform\u2019s own code for drift scores, threshold calibration, bootstrap evidence, the decision engine and the promotion gate, and runs with persistence forced to memory so that no experiment touches the production database. Table 7 lists the software and hardware. The full matrix (8 streams × 2 learners × 11–12 variants × 5 seeds = 920 runs) took 2,797 s on seven worker processes (2,295 s for the Random Forest runs and 502 s for SGD), and the cost measurement (experiments/measure_costs.py) took 119 s. Each run directory stores a manifest with the policy and gate configuration, package versions and seeds; tables and figures are produced from the run files by experiments/analyze_results.py."));
+add(TCAP("**Table 7.** Software and hardware. Library versions for the experiments are those recorded in the run manifest."));
 add(table(["Component", "Software / setting", "Version"], [
   ["Experiments", "Python", "3.14.7"],
   ["", "NumPy \u00b7 pandas", "2.5.4 \u00b7 3.0.6"],
@@ -542,50 +587,55 @@ add(figure(path.join(RES, "fig_elec2_class_share.png"), 5.6, "**Fig. 3.** Weekly
 add(figure(path.join(RES, "fig_elec2_feature_distributions.png"), 6.2, "**Fig. 4.** ELEC2 feature distributions in the four-week training window and the last four weeks of the stream."));
 
 add(H2("6.2 ELEC2"));
-add(P(`Tables 7 and 8 give the ELEC2 results. Every adaptive policy improves greatly on the static model (B0, ${n.e_b0} macro-F1 with the Random Forest). With the Random Forest, drift-triggered retraining (B2) reaches ${n.e_b2} at cost ${n.e_b2_cost}, while the full AMDA policy (A0) reaches ${n.e_a0} at cost ${n.e_a0_cost}; the difference A0 − B2 is ${ci(n.c_e_b2)}. A0 and periodic retraining (B1, ${n.e_b1}) are statistically indistinguishable, although B1 is much cheaper (cost ${n.e_b1_cost}).`));
+add(P(`Tables 8 and 9 give the ELEC2 results. Every adaptive policy improves greatly on the static model (B0, ${n.e_b0} macro-F1 with the Random Forest). With the Random Forest, drift-triggered retraining (B2) reaches ${n.e_b2} at cost ${n.e_b2_cost}, while the full AMDA policy (A0) reaches ${n.e_a0} at cost ${n.e_a0_cost}; the difference A0 − B2 is ${ci(n.c_e_b2)}. A0 and periodic retraining (B1, ${n.e_b1}) are statistically indistinguishable, although B1 is much cheaper (cost ${n.e_b1_cost}).`));
 add(P(`The gate ablation explains the gap. With AMDA’s decisions but no gate (A0NG), the Random Forest reaches ${n.e_a0ng}, the best of all Random Forest variants, at a lower cost than A0 (${n.e_a0ng_cost}), because promoted models reduce later degradation. The difference A0 − A0NG is ${ci(n.c_e_ng)}. Across the five seeds A0 attempted ${gateStats.retrain_attempts} retrains on ELEC2 and the gate rejected ${gateStats.rejections}; ${gateStats.guardrail} of these rejections (${gateStats.guardrail_pct}%) were guardrail regressions (a loss in accuracy, macro precision or per-class recall beyond its tolerance, measured on a 68-row holdout) and ${gateStats.uncertainty} were uncertainty rejections. On a fast-moving stream, a model trained on the newest week is usually better on the next week than the incumbent, even when a small holdout cannot demonstrate it.`));
 add(P(`With the SGD learner, always updating (B3) is best (${n.e_sgd_b3} at cost ${n.e_sgd_b3_cost}); A0 reaches ${n.e_sgd_a0} at cost ${n.e_sgd_a0_cost}, choosing UPDATE on most batches but promoting few updates through the gate. Without the gate A0 reaches ${n.e_sgd_a0ng}. Fig. 5 shows the accuracy–cost positions of all variants.`));
-add(TCAP("**Table 7.** ELEC2 with the Random Forest: prequential results over 130 weekly batches. Macro-F1 is the mean \u00b1 SD over 5 seeds; Retrain, Update and Reuse count executed actions per run; Promoted and Rejected count candidates that passed or failed the gate."));
+add(TCAP("**Table 8.** ELEC2 with the Random Forest: prequential results over 130 weekly batches. Macro-F1 is the mean \u00b1 SD over 5 seeds; Retrain, Update and Reuse count executed actions per run; Promoted and Rejected count candidates that passed or failed the gate."));
 add(elec2Table("rf"));
-add(TCAP("**Table 8.** ELEC2 with the SGD learner (UPDATE executed with partial_fit); columns as in Table 7."));
+add(TCAP("**Table 9.** ELEC2 with the SGD learner (UPDATE executed with partial_fit); columns as in Table 8."));
 add(elec2Table("sgd"));
 add(figure(path.join(RES, "fig_elec2_rf_f1_vs_cost.png"), 4.4, "**Fig. 5.** ELEC2, Random Forest: mean prequential macro-F1 (± SD over seeds) against total adaptation cost. The SGD counterpart is in the result files."));
 add(figure(path.join(RES, "fig_elec2_rf_timeseries.png"), 6.2, "**Fig. 6.** ELEC2, Random Forest, seed 42: macro-F1 per batch (four-batch moving mean) and A0’s actions; filled markers were promoted, open markers rejected by the gate."));
 
 add(H2("6.3 Synthetic Scenarios"));
-add(P(`Tables 9 and 10 report macro-F1 and cost for every scenario. Three patterns stand out.`));
-add(P(`**Concept drift is invisible to input-drift alarms.** In S4 the input distribution does not change, so B2 never fires and stays at the static model’s ${n.s4_b2}. A0 detects the harm from labels, retrains once, and reaches ${n.s4_a0} at cost ${n.s4_a0_cost}; the difference A0 − B2 is ${ci(n.c_s4_b2)}. Periodic retraining recovers too (${n.s4_b1}) but later and at cost 8.0; A0 − B1 is ${ci(n.c_s4_b1)}. Recovery takes ${n.r_s4_a0} batches for A0 and ${n.r_s4_b1} for B1, while B0 and B2 never recover (Table 12, Fig. 7).`));
+add(P(`Tables 10 and 11 report macro-F1 and cost for every scenario. Three patterns stand out.`));
+add(P(`**Concept drift is invisible to input-drift alarms.** In S4 the input distribution does not change, so B2 never fires and stays at the static model’s ${n.s4_b2}. A0 detects the harm from labels, retrains once, and reaches ${n.s4_a0} at cost ${n.s4_a0_cost}; the difference A0 − B2 is ${ci(n.c_s4_b2)}. Periodic retraining recovers too (${n.s4_b1}) but later and at cost 8.0; A0 − B1 is ${ci(n.c_s4_b1)}. Recovery takes ${n.r_s4_a0} batches for A0 and ${n.r_s4_b1} for B1, while B0 and B2 never recover (Table 13, Fig. 7).`));
 add(P(`**Reuse pays off when regimes recur.** In S5, A0 retrains when concept B appears and, when concept A returns, reuses the archived first champion instead of retraining (Fig. 8). It reaches ${n.s5_a0}, against ${n.s5_a1} without REUSE (A0 − A1 ${ci(n.c_s5_a1)}), ${n.s5_b1} for periodic retraining (A0 − B1 ${ci(n.c_s5_b1)}) and ${n.s5_b2} for drift-triggered retraining.`));
 add(P(`**No adaptation when none is needed.** On stable, covariate-shift and prior-shift streams (S1–S3), A0 adapts rarely and matches the static model (S1: ${n.s1_a0}, cost 0), while periodic retraining loses accuracy by replacing a good model with one trained on a single smaller batch (S1: ${n.s1_b1}). In S3 A0 attempted a few retrains, all rejected by the gate, and kept the better incumbent; drift-triggered retraining deployed its candidates and ended ${f3(cmp("S3_PRIOR", "rf", "B2").delta_f1_A0_minus_baseline)} macro-F1 below A0.`));
 add(P(`AMDA is not best everywhere. Under gradual drift (S7) periodic retraining is slightly better than A0 with the Random Forest (${n.s7_b1} vs ${n.s7_a0}; A0 − B1 ${ci(n.c_s7_b1)}, not significant), and always updating is better with SGD (${n.s7_sgd_b3} vs ${n.s7_sgd_a0}). Under a two-batch transient spike (S6) A0 retrains on the spike and then reuses the old model, ending level with the static model (${n.s6_a0} vs ${n.s6_b0}).`));
-add(TCAP("**Table 9.** Synthetic scenarios, Random Forest: mean prequential macro-F1 (total cost in parentheses), 5 seeds."));
+add(TCAP("**Table 10.** Synthetic scenarios, Random Forest: mean prequential macro-F1 (total cost in parentheses), 5 seeds."));
 add(synthTable("rf"));
-add(TCAP("**Table 10.** Synthetic scenarios, SGD learner: mean prequential macro-F1 (total cost in parentheses), 5 seeds."));
+add(TCAP("**Table 11.** Synthetic scenarios, SGD learner: mean prequential macro-F1 (total cost in parentheses), 5 seeds."));
 add(synthTable("sgd"));
 add(figure(path.join(RES, "fig_s4_concept_rf_timeseries.png"), 6.2, "**Fig. 7.** S4 (concept drift at batch 20), Random Forest, seed 42. B0 and B2 coincide: the input-drift alarm never fires."));
 add(figure(path.join(RES, "fig_s5_recurring_rf_timeseries.png"), 6.2, "**Fig. 8.** S5 (recurring A → B → A), Random Forest, seed 42. A0 retrains for B and reuses its first champion when A returns."));
 
 add(H2("6.4 Paired Comparisons and Recovery"));
-add(P("Table 11 gives the paired differences between A0 and the baselines that adapt (B1, B2 and, for SGD, B3) on every stream, and Table 12 gives recovery times. Positive differences favour A0; the cost column is A0’s cost minus the baseline’s."));
-add(TCAP("**Table 11.** Paired differences A0 − baseline over 5 seeds (95% t-interval), cost difference, and number of batches (pooled over seeds) on which A0 was better or worse."));
+add(P("Table 12 gives the paired differences between A0 and the baselines that adapt (B1, B2 and, for SGD, B3) on every stream, and Table 13 gives recovery times. Positive differences favour A0; the cost column is A0’s cost minus the baseline’s."));
+add(TCAP("**Table 12.** Paired differences A0 − baseline over 5 seeds (95% t-interval), cost difference, and number of batches (pooled over seeds) on which A0 was better or worse."));
 add(cmpTable());
-add(TCAP("**Table 12.** Recovery after the first change point: batches to recover (censored runs in parentheses) and mean macro-F1 after the change."));
+add(TCAP("**Table 13.** Recovery after the first change point: batches to recover (censored runs in parentheses) and mean macro-F1 after the change."));
 add(recTable());
 
 add(H2("6.5 Ablations"));
-add(P("Table 13 isolates three components. Removing REUSE (A1) costs accuracy where regimes recur (S5 and S6 with the Random Forest) and has small or no effect elsewhere. Removing the cost term (A2) multiplies the number of retraining attempts on stable and shifted streams, most of which the gate then rejects, at no accuracy gain. Removing the gate (A0NG) is the largest single effect: it helps on ELEC2 and is neutral on gradual drift."));
-add(TCAP("**Table 13.** Ablations: A0 minus the ablated variant (positive favours A0)."));
+add(P("Table 14 isolates three components. Removing REUSE (A1) costs accuracy where regimes recur (S5 and S6 with the Random Forest) and has small or no effect elsewhere. Removing the cost term (A2) multiplies the number of retraining attempts on stable and shifted streams, most of which the gate then rejects, at no accuracy gain. Removing the gate (A0NG) is the largest single effect: it helps on ELEC2, is neutral on gradual drift, and hurts under prior shift (S3), where the gate blocks retrains that would have lowered accuracy."));
+add(TCAP("**Table 14.** Ablations: A0 minus the ablated variant (positive favours A0)."));
 add(ablationTable());
 add(figure(path.join(RES, "fig_actions_rf.png"), 5.6, "**Fig. 9.** Share of batches on which A0 chose each action (Random Forest, mean over seeds)."));
+add(H2("6.6 Sensitivity to the Cost Assumptions"));
+add(P(`Table 15 repeats A0 deciding with λ = 0.25 and 1.0 and with the relative costs of UPDATE and REUSE halved and doubled (RETRAIN is the cost unit, so scaling every cost would only repeat the λ runs); costs are always reported with the measured values. For the Random Forest the decisions are stable: halving or doubling the relative costs leaves ${(100 * Number(sens.find((x) => x.variant === "A0_RC2" && x.model === "rf").agree_mean)).toFixed(1)}% of the batch decisions unchanged, and the ranking of A0 against the adaptive baselines changes in ${sens.filter((x) => x.model === "rf").reduce((a, x) => a + Number(x.ranking_flips), 0)} of ${sens.filter((x) => x.model === "rf").reduce((a, x) => a + Number(x.ranking_comparisons), 0)} comparisons. The SGD learner is more sensitive, because its measured UPDATE and REUSE costs are already close to a retrain: doubling them makes UPDATE (1.52) more expensive than RETRAIN, ${(100 - 100 * Number(sens.find((x) => x.variant === "A0_RC2" && x.model === "sgd").agree_mean)).toFixed(1)}% of its decisions change, and the ranking changes in ${sens.filter((x) => x.model === "sgd").reduce((a, x) => a + Number(x.ranking_flips), 0)} of ${sens.filter((x) => x.model === "sgd").reduce((a, x) => a + Number(x.ranking_comparisons), 0)} comparisons, mostly where the original differences were small. The conclusions on concept drift, recurring drift and stable streams do not depend on the exact cost values.`));
+add(TCAP("**Table 15.** Sensitivity of A0 to the cost assumptions: change against A0 with measured costs on the same stream, learner and seed (means over all streams and seeds; Same action = share of batches with an identical decision, worst run in brackets; Ranking flips = comparisons with B1, B2 or B3 whose winner changes)."));
+add(sensitivityTable());
 
 // 7 Discussion
 add(H1("7. Discussion"));
 add(H2("7.1 Interpretation of Results"));
 add(P("The results support the central design choice of AMDA, deciding from measured harm rather than from drift magnitude. Where drift and harm diverge, as in pure concept drift, prior shift and benign covariate shift, AMDA behaves correctly and the drift-triggered baseline does not. Where regimes recur, compatibility-gated REUSE turns a stored model into an almost free recovery. The cost term matters in practice: without it the engine proposes many retrains whose candidates the gate then rejects."));
+add(P(`Measuring the costs changed the economics for learners that train in milliseconds. For SGD, UPDATE (0.76) and REUSE (0.90) cost almost as much as a retrain, so AMDA adapts less often than under the earlier assumed costs: under gradual drift it reaches ${f3(S("S7_GRADUAL", "A0", "sgd").macro_f1_mean)} against ${f3(S("S7_GRADUAL", "B3", "sgd").macro_f1_mean)} for always updating, at ${f1(S("S7_GRADUAL", "A0", "sgd").cost_mean)} instead of ${f1(S("S7_GRADUAL", "B3", "sgd").cost_mean)} retrain equivalents. For the ensembles, where reusing a stored model costs a fraction of a retrain, REUSE remains clearly preferred when a regime returns.`));
 add(P("The results also show a cost of conservatism. The promotion gate protects against promoting a worse model, which is its purpose in a governed deployment, but on ELEC2, where each week brings a new regime and the newest data is the best predictor, the gate’s guardrails on a 68-row holdout reject candidates that would have helped. The decision policy alone (A0NG) is the best Random Forest policy on ELEC2. The appropriate gate is therefore a property of the stream, not a constant: larger holdouts, guardrail tolerances calibrated to the holdout size, or a gate that compares on the next batch would all reduce false rejections."));
 add(H2("7.2 Comparison with Existing Studies"));
-add(P("Published studies use different datasets, learners, batch definitions and metrics, so their reported numbers are not directly comparable with ours. Table 14 therefore compares the policies that those studies represent, evaluated here under one protocol."));
-add(TCAP("**Table 14.** Policy families from related work, as evaluated in this study."));
+add(P("Published studies use different datasets, learners, batch definitions and metrics, so their reported numbers are not directly comparable with ours. Table 16 therefore compares the policies that those studies represent, evaluated here under one protocol."));
+add(TCAP("**Table 16.** Policy families from related work, as evaluated in this study."));
 add(table(["Policy family (studies)", "Implemented here as", "Observed behaviour in this study"], [
   ["Periodic retraining [8], [9]", "B1, every 5 batches", "Cheapest adaptive policy on ELEC2 with the Random Forest; loses accuracy and wastes cost on stable streams; slower than A0 on concept drift."],
   ["Drift- or severity-triggered retraining [1], [2], [9]", "B2, calibrated severity ≥ moderate", "Highest macro-F1 among the baselines on ELEC2 with the Random Forest; blind to pure concept drift; deploys harmful retrains under prior shift."],
@@ -599,11 +649,14 @@ add(BUL("**Absolute performance.** Models are retrained on a single batch with f
 add(BUL("**Seeds.** Five seeds give wide intervals for small effects, and on ELEC2 the seed changes only model randomness and the holdout split, not the stream."));
 add(BUL("**Immediate labels and automatic approval.** Labels arrive with every batch and every recommendation is approved; label delay and human decisions are not modelled."));
 add(BUL("**UPDATE execution.** UPDATE was executed by the experiment runner; the platform decides UPDATE but does not yet execute it."));
-add(BUL("**Unmodelled factors.** Staleness, operational risk and adaptation history are not part of the utility; costs are protocol units, not measured compute."));
+add(BUL("**Costs.** Costs are measured on one machine at the experiment batch sizes; the pre-registered scaling check failed and was explained afterwards by a fixed overhead, and the SGD results depend more on the cost values than the Random Forest results (Section 6.6)."));
+add(BUL("**Benefit estimates.** The benefit of RETRAIN assumes the retrained model recovers the whole measured loss, which favours RETRAIN over REUSE when their costs are close."));
+add(BUL("**Unmodelled factors.** Staleness, operational risk and adaptation history are not part of the utility."));
+add(BUL("**Tuning.** Cross-validated tuning is part of the platform initial training; the experiments use default hyperparameters so that all policies share one learner."));
 
 // 8 Conclusion
 add(H1("8. Conclusion"));
-add(P(`AMDA makes model maintenance an explicit, evidence-based decision among SKIP, REUSE, UPDATE and RETRAIN, with benefit taken only from measured performance under a confidence bound and every model change passing a statistical gate. In a prequential evaluation with 540 runs, it recovered from concept and recurring drift within one to two batches, where drift-triggered retraining never recovered or recovered much later, and it avoided needless adaptation on stable and benignly shifted streams at a fraction of the cost of periodic retraining. On the real ELEC2 stream, the full system was outperformed by drift-triggered retraining because its promotion gate rejected useful candidates on small holdouts; without the gate, AMDA’s decisions gave the best Random Forest result (${n.e_a0ng}). Calibrating the gate to the stream is therefore as important as the decision rule.`));
+add(P(`AMDA makes model maintenance an explicit, evidence-based decision among SKIP, REUSE, UPDATE and RETRAIN, with benefit taken only from measured performance under a confidence bound and every model change passing a statistical gate. In a prequential evaluation with 920 runs, it recovered from concept and recurring drift within one to two batches, where drift-triggered retraining never recovered or recovered much later, and it avoided needless adaptation on stable and benignly shifted streams at a fraction of the cost of periodic retraining. On the real ELEC2 stream, the full system was outperformed by drift-triggered retraining because its promotion gate rejected useful candidates on small holdouts; without the gate, AMDA’s decisions gave the best Random Forest result (${n.e_a0ng}). Calibrating the gate to the stream is therefore as important as the decision rule.`));
 
 // 9 Summary and future scope
 add(H1("9. Summary and Future Scope"));
@@ -614,7 +667,8 @@ add(BUL("Gate calibration: guardrail tolerances and holdout sizes derived from t
 add(BUL("Further real-world streams, other learners and regression tasks, and more seeds."));
 add(BUL("Delayed and partial labels, with confidence-aware decisions under label scarcity."));
 add(BUL("Platform execution of UPDATE for update-capable estimators."));
-add(BUL("Staleness and measured compute cost in the utility, and an evaluation of decisions taken by human approvers."));
+add(BUL("Costs recalibrated per project from the recorded execution times of past actions, and staleness in the utility."));
+add(BUL("A benefit estimate for RETRAIN that predicts the recoverable share of the loss, and an evaluation of decisions taken by human approvers."));
 
 // Declarations (the items most journals require; bracketed text is for the author to complete)
 add(H1("Declarations"));

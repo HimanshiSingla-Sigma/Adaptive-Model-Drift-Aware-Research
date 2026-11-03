@@ -16,7 +16,7 @@ router = APIRouter(prefix="/adaptation", tags=["Adaptation Decisions & Execution
 class EvaluateDecisionRequest(BaseModel):
     project_id: str
     monitoring_run_id: str
-    policy_version: str = "amda_policy_v1.1"
+    policy_version: str = "amda_policy_v1.2"
     # Recorded for audit; under protocol v1.1 RETRAIN always requires labelled batch rows
     unsupervised_drift_retrain: bool = False
     # None = policy default (frozen min_sample_size = 50 labelled rows)

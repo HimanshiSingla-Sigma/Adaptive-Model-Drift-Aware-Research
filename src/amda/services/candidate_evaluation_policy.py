@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 import hashlib
 from dataclasses import dataclass, field, asdict
-from typing import Dict, Any, List, Optional, Tuple, Set
+from typing import Dict, Any, List, Optional, Tuple, Set, Sequence
 import numpy as np
 
 
@@ -487,7 +487,9 @@ default_evaluation_policy = MultiMetricEvaluationPolicy()
 
 @dataclass(frozen=True)
 class BootstrapGateConfig:
-    policy_version: str = "bootstrap_majority_v1"
+    # U15 (2026-11-03): chance-level baseline. bootstrap_majority_v1 compared against always predicting the majority
+    # class, whose macro-F1 is far below chance, and passed models trained on pure noise about 2 times in 3.
+    policy_version: str = "bootstrap_chance_v1"
     bootstrap_b: int = 1000
     confidence_level: float = 0.95
     seed: int = 42
@@ -499,17 +501,30 @@ class BootstrapGateConfig:
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
 
 
+def chance_macro_f1(class_freq_true: Sequence[float], class_freq_guess: Sequence[float]) -> float:
+    """Expected macro-F1 of guessing each class at random with frequency q_k when it truly occurs with frequency p_k:
+    precision_k = p_k and recall_k = q_k, so F1_k = 2 p_k q_k / (p_k + q_k)."""
+    p, q = np.asarray(class_freq_true, float), np.asarray(class_freq_guess, float)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        f1 = np.where(p + q > 0, 2 * p * q / (p + q), 0.0)
+    return float(np.mean(f1))
+
+
 def evaluate_bootstrap_gate(
     y_true: Any,
     y_pred_model: Any,
     majority_class: int,
     config: Optional[BootstrapGateConfig] = None,
+    class_prior: Optional[Sequence[float]] = None,
 ) -> Dict[str, Any]:
-    """Decides whether a project's first model may become champion."""
+    """Decides whether a project's first model may become champion (U15, bootstrap_chance_v1).
+
+    The model passes only if the 95% percentile-bootstrap lower bound of its holdout macro-F1 exceeds the expected
+    macro-F1 of chance: guessing each class with its training frequency (`class_prior`; the holdout frequencies when
+    not given). `majority_class` is kept for the record."""
     cfg = config or BootstrapGateConfig()
     y_t = np.asarray(y_true).ravel().astype(int)
     y_m = np.asarray(y_pred_model).ravel().astype(int)
-    y_b = np.full_like(y_t, int(majority_class))
     classes = np.unique(y_t)
     class_counts = {int(k): int(np.sum(y_t == k)) for k in classes}
     reasons: List[str] = []
@@ -535,18 +550,24 @@ def evaluate_bootstrap_gate(
         return result
 
     model_f1 = float(np.mean([m["f1"] for m in compute_per_class_metrics(y_t, y_m, classes).values()]))
-    base_f1 = float(np.mean([m["f1"] for m in compute_per_class_metrics(y_t, y_b, classes).values()]))
-    ci_lower, ci_upper, _ = compute_paired_bootstrap_ci(
-        y_true=y_t, y_cand=y_m, y_incumb=y_b, classes=classes,
-        b_replicates=cfg.bootstrap_b, confidence_level=cfg.confidence_level, seed=cfg.seed,
-    )
+    n_cls = int(max(classes.max(), y_m.max()) + 1)
+    p_true = np.bincount(y_t, minlength=n_cls) / len(y_t)
+    prior = np.asarray(class_prior, float) if class_prior is not None else p_true
+    prior = np.pad(prior, (0, max(0, n_cls - len(prior))))[:n_cls]
+    base_f1 = chance_macro_f1(p_true[classes], prior[classes])
+    idx = np.random.default_rng(cfg.seed).integers(0, len(y_t), size=(cfg.bootstrap_b, len(y_t)))
+    gains = _macro_f1_replicates(y_t, y_m, idx, classes) - base_f1
+    alpha = 1.0 - cfg.confidence_level
+    ci_lower = float(np.percentile(gains, 100.0 * alpha / 2.0))
+    ci_upper = float(np.percentile(gains, 100.0 * (1.0 - alpha / 2.0)))
     passed = ci_lower > 0.0
     result.update(
+        baseline="chance_by_class_frequency",
         passed=passed,
         terminal_outcome=EvaluationOutcome.PASSED if passed else EvaluationOutcome.REJECTED_UNCERTAINTY,
         rejection_reasons=[] if passed else [
-            f"BOOTSTRAP_GATE_FAILED: 95% CI lower bound of macro-F1 gain over the majority-class baseline "
-            f"({ci_lower:+.4f}) is not above 0 (model {model_f1:.4f} vs baseline {base_f1:.4f})."
+            f"BOOTSTRAP_GATE_FAILED: 95% CI lower bound of macro-F1 gain over chance ({ci_lower:+.4f}) is not above 0 "
+            f"(model {model_f1:.4f} vs chance {base_f1:.4f})."
         ],
         model_macro_f1=round(model_f1, 4),
         baseline_macro_f1=round(base_f1, 4),

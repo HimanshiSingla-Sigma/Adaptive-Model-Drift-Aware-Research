@@ -82,3 +82,6 @@ amda_notebook.ipynb/elec2_artifacts/
 
 # Intermediate experiment runs (merged into experiments/results/paper_v1, which is committed)
 experiments/results/run_*/
+
+# Old iCloud-offloaded installs moved aside (safe to delete)
+.icloud-old/

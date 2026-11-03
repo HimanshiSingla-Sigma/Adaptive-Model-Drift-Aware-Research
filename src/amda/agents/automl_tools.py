@@ -32,7 +32,8 @@ from sklearn.preprocessing import (
     LabelEncoder,
     OrdinalEncoder,
 )
-from sklearn.model_selection import train_test_split
+from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
 from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
@@ -451,9 +452,152 @@ def transform_and_split_tool(
             "preprocessor_obj": preprocessor,
             "shuffle": shuffle,
             "X_test_raw": X_test_raw,
+            # Untransformed training rows: cross-validation refits preprocessing inside every fold
+            "X_train_raw": X_train_raw,
+            "missing_strategy": missing_strategy,
         },
     )
     return X_train, y_train, X_val, y_val, X_test, y_test, baseline_profile, log
+
+
+# ==============================================================================
+# MODEL CONSTRUCTION (shared by training, tuning and RETRAIN)
+# ==============================================================================
+
+def canonical_model_type(model_type: str) -> str:
+    key = model_type.lower().replace("-", "_").replace(" ", "_")
+    return {"rf": "random_forest", "gbm": "gradient_boosting", "lr": "logistic_regression", "dt": "decision_tree"}.get(key, key)
+
+
+def build_estimator(model_type: str, seed: int, hyperparameters: Optional[Dict[str, Any]] = None) -> Tuple[Any, str]:
+    """The platform's estimator for model_type with its default hyperparameters, overridden by `hyperparameters`
+    (for example the values chosen by cross-validated tuning)."""
+    kind = canonical_model_type(model_type)
+    if kind == "random_forest":
+        model, name = RandomForestClassifier(n_estimators=100, min_samples_leaf=2, random_state=seed, n_jobs=-1), "Random Forest Classifier"
+    elif kind == "gradient_boosting":
+        model, name = GradientBoostingClassifier(n_estimators=100, max_depth=4, random_state=seed), "Gradient Boosting Classifier"
+    elif kind == "logistic_regression":
+        model, name = LogisticRegression(max_iter=1000, random_state=seed), "Logistic Regression"
+    elif kind == "decision_tree":
+        model, name = DecisionTreeClassifier(max_depth=8, random_state=seed), "Decision Tree Classifier"
+    else:
+        model, name = RandomForestClassifier(n_estimators=100, random_state=seed), f"Classifier ({model_type})"
+    if hyperparameters:
+        model.set_params(**hyperparameters)
+    return model, name
+
+
+# Search spaces for cross-validated tuning: small, fixed grids around the defaults (each grid contains the default)
+SEARCH_SPACES: Dict[str, Dict[str, List[Any]]] = {
+    "random_forest": {"n_estimators": [100, 200], "max_depth": [None, 10, 20], "min_samples_leaf": [1, 2, 5]},
+    "gradient_boosting": {"n_estimators": [100, 200], "learning_rate": [0.05, 0.1], "max_depth": [3, 4]},
+    "logistic_regression": {"C": [0.1, 1.0, 10.0]},
+    "decision_tree": {"max_depth": [4, 8, 12, None], "min_samples_leaf": [1, 5, 10]},
+}
+
+
+class FoldPreprocessor(BaseEstimator, TransformerMixin):
+    """scikit-learn wrapper around TabularPreprocessor, so that cross-validation fits the preprocessing on each
+    fold's training rows only (no statistics from the validation fold leak into imputation, scaling or encoding)."""
+
+    def __init__(self, num_cols: Optional[List[str]] = None, cat_cols: Optional[List[str]] = None,
+                 scaling: str = "standard", missing_strategy: str = "median"):
+        self.num_cols = num_cols
+        self.cat_cols = cat_cols
+        self.scaling = scaling
+        self.missing_strategy = missing_strategy
+
+    def fit(self, X, y=None):
+        if isinstance(X, pd.DataFrame):
+            self.prep_ = TabularPreprocessor(num_cols=self.num_cols or [], cat_cols=self.cat_cols or [],
+                                             scaling=self.scaling, missing_strategy=self.missing_strategy).fit(X)
+        else:
+            scaler = StandardScaler() if self.scaling == "standard" else MinMaxScaler()
+            self.prep_ = Pipeline([("imputer", SimpleImputer(strategy=self.missing_strategy)), ("scaler", scaler)]).fit(X)
+        return self
+
+    def transform(self, X):
+        return self.prep_.transform(X)
+
+
+# ==============================================================================
+# TOOL 3b: CROSS-VALIDATED HYPERPARAMETER TUNING
+# ==============================================================================
+
+def tune_hyperparameters_tool(
+    X_train_raw: Union[pd.DataFrame, np.ndarray],
+    y_train: np.ndarray,
+    feature_names: List[str],
+    model_type: str,
+    seed: int = 42,
+    scaling: str = "standard",
+    missing_strategy: str = "median",
+    cv_folds: int = 5,
+    step_index: int = 4,
+) -> Tuple[Dict[str, Any], Dict[str, Any], ToolExecutionLog]:
+    """Grid search with stratified k-fold cross-validation on the training partition only, scored by macro-F1.
+    Preprocessing is refitted inside every fold. The validation and test partitions are never used."""
+    t0 = time.perf_counter()
+    kind = canonical_model_type(model_type)
+    grid = SEARCH_SPACES.get(kind)
+    y_arr = np.asarray(y_train).astype(int)
+    min_class = int(np.bincount(y_arr).min()) if len(y_arr) else 0
+    folds = min(int(cv_folds), min_class)
+
+    if not grid or folds < 2:
+        reason = "no search space for this model" if not grid else f"smallest class has {min_class} training rows"
+        log = ToolExecutionLog(step_index=step_index, agent_name="Model Selection Agent", tool_name="tune_hyperparameters_tool",
+                               status="skipped", duration_ms=round((time.perf_counter() - t0) * 1000, 2),
+                               summary=f"Hyperparameter tuning skipped ({reason}); default hyperparameters used.",
+                               details={"model_type": kind, "reason": reason})
+        return {}, {"tuned": False, "reason": reason}, log
+
+    if isinstance(X_train_raw, pd.DataFrame):
+        num_cols = [c for c in feature_names if c in X_train_raw.columns and pd.api.types.is_numeric_dtype(X_train_raw[c])]
+        cat_cols = [c for c in feature_names if c in X_train_raw.columns and c not in num_cols]
+    else:
+        num_cols, cat_cols = None, None
+    estimator, display_name = build_estimator(kind, seed)
+    pipe = Pipeline([
+        ("prep", FoldPreprocessor(num_cols=num_cols, cat_cols=cat_cols, scaling=scaling, missing_strategy=missing_strategy)),
+        ("model", estimator),
+    ])
+    cv = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
+    search = GridSearchCV(pipe, {f"model__{k}": v for k, v in grid.items()}, scoring="f1_macro", cv=cv,
+                          n_jobs=-1, refit=False, error_score="raise")
+    search.fit(X_train_raw, y_arr)
+
+    res = search.cv_results_
+    candidates = sorted(
+        ({"params": {k.replace("model__", ""): v for k, v in p.items()},
+          "cv_macro_f1_mean": round(float(m), 4), "cv_macro_f1_std": round(float(s), 4)}
+         for p, m, s in zip(res["params"], res["mean_test_score"], res["std_test_score"])),
+        key=lambda c: -c["cv_macro_f1_mean"],
+    )
+    best_params = {k.replace("model__", ""): v for k, v in search.best_params_.items()}
+    default_params = {k: estimator.get_params()[k] for k in grid}
+    default_score = next((c for c in candidates if c["params"] == default_params), None)
+    best = candidates[0]
+    cv_summary = {
+        "tuned": True, "method": "grid_search", "scoring": "macro_f1", "cv_folds": folds, "stratified": True,
+        "search_space": grid, "candidates_evaluated": len(candidates), "best_params": best_params,
+        "best_cv_macro_f1_mean": best["cv_macro_f1_mean"], "best_cv_macro_f1_std": best["cv_macro_f1_std"],
+        "default_params": default_params,
+        "default_cv_macro_f1_mean": default_score["cv_macro_f1_mean"] if default_score else None,
+        "candidates": candidates,
+    }
+    duration_ms = round((time.perf_counter() - t0) * 1000, 2)
+    summary = (
+        f"{folds}-fold stratified CV over {len(candidates)} {display_name} settings (training partition only, "
+        f"preprocessing refitted per fold). Best macro-F1 {best['cv_macro_f1_mean']:.4f} ± {best['cv_macro_f1_std']:.4f} "
+        f"with {best_params}"
+        + (f"; defaults scored {default_score['cv_macro_f1_mean']:.4f}." if default_score else ".")
+    )
+    log = ToolExecutionLog(step_index=step_index, agent_name="Model Selection Agent", tool_name="tune_hyperparameters_tool",
+                           status="completed", duration_ms=duration_ms, summary=summary,
+                           details={k: v for k, v in cv_summary.items() if k != "candidates"} | {"top_candidates": candidates[:5]})
+    return best_params, cv_summary, log
 
 
 # ==============================================================================
@@ -476,26 +620,15 @@ def train_supervised_model_tool(
     project_name: Optional[str] = None,
     user_id: Optional[str] = None,
     register_as_champion: bool = True,
+    hyperparameters: Optional[Dict[str, Any]] = None,
 ) -> Tuple[Any, Dict[str, Any], Dict[str, float], List[List[int]], ToolExecutionLog]:
-    """Trains specified supervised classifier, evaluates test performance and feature importances."""
+    """Trains specified supervised classifier, evaluates test performance and feature importances.
+    `hyperparameters` (e.g. from tune_hyperparameters_tool, or a champion's tuned values on RETRAIN) override the
+    platform defaults."""
     t0 = time.perf_counter()
 
     model_type_clean = model_type.lower().replace("-", "_").replace(" ", "_")
-    if model_type_clean in ["random_forest", "rf"]:
-        model = RandomForestClassifier(n_estimators=100, min_samples_leaf=2, random_state=seed, n_jobs=-1)
-        display_name = "Random Forest Classifier"
-    elif model_type_clean in ["gradient_boosting", "gbm"]:
-        model = GradientBoostingClassifier(n_estimators=100, max_depth=4, random_state=seed)
-        display_name = "Gradient Boosting Classifier"
-    elif model_type_clean in ["logistic_regression", "lr"]:
-        model = LogisticRegression(max_iter=1000, random_state=seed)
-        display_name = "Logistic Regression"
-    elif model_type_clean in ["decision_tree", "dt"]:
-        model = DecisionTreeClassifier(max_depth=8, random_state=seed)
-        display_name = "Decision Tree Classifier"
-    else:
-        model = RandomForestClassifier(n_estimators=100, random_state=seed)
-        display_name = f"Classifier ({model_type})"
+    model, display_name = build_estimator(model_type, seed, hyperparameters)
 
     # Fit model
     t_train_start = time.perf_counter()
@@ -571,6 +704,7 @@ def train_supervised_model_tool(
                 "seed": seed,
                 "feature_count": len(feature_names),
                 "train_samples": len(X_train),
+                **{f"hp_{k}": v for k, v in (hyperparameters or {}).items()},
             },
             metrics=metrics,
             tags=mlflow_tags,
@@ -599,6 +733,7 @@ def train_supervised_model_tool(
             "metrics": metrics,
             "top_features": list(importances.keys())[:5],
             "mlflow": mlflow_info,
+            "hyperparameters": dict(hyperparameters or {}),
         },
     )
     return model, metrics, importances, cm, log
@@ -725,6 +860,7 @@ def persist_to_supabase_tool(
     is_llm_generated: bool = False,
     bootstrap_gate: Optional[Dict[str, Any]] = None,
     holdout: Optional[Dict[str, Any]] = None,
+    tuning: Optional[Dict[str, Any]] = None,
 ) -> Tuple[Dict[str, Any], ToolExecutionLog]:
     """Persists project, dataset version, model champion, workflow run, and XAI report to Supabase."""
     t0 = time.perf_counter()
@@ -857,7 +993,9 @@ def persist_to_supabase_tool(
         dataset_version_id=dataset_version_id,
         preprocessor_path=preprocessor_path,
         preprocessor_artifact_hash=preprocessor_hash,
-        hyperparameters={"seed": seed, "bootstrap_gate": gate} if registration_status != "candidate" else {"seed": seed},
+        # Tuned values are stored with the version so that a later RETRAIN reuses them
+        hyperparameters={**({"seed": seed, "bootstrap_gate": gate} if registration_status != "candidate" else {"seed": seed}),
+                         **({"tuned_params": tuning.get("tuned_params") or {}, "tuning": tuning} if tuning else {})},
     )
     if registration_status == "active":
         try:
@@ -877,7 +1015,7 @@ def persist_to_supabase_tool(
             candidate_model_version_id=model_version_id,
             prior_champion_version_id=None,
             action_type="PROMOTION",
-            reason="Bootstrap registration of the project's first champion (passed bootstrap_majority_v1).",
+            reason="Bootstrap registration of the project's first champion (passed bootstrap_chance_v1).",
             promoted_by=user_id,
             metadata={"kind": "BOOTSTRAP", "bootstrap_gate": gate},
         )

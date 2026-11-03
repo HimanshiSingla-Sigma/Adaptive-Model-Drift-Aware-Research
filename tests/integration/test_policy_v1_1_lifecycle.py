@@ -53,10 +53,10 @@ class TestPolicyV11Lifecycle(unittest.TestCase):
         self.assertEqual(res.status_code, 200, res.text)
         return res.json()["dataset_id"]
 
-    def _train(self, pid: str, df: pd.DataFrame, name: str) -> dict:
+    def _train(self, pid: str, df: pd.DataFrame, name: str, model_type: str = "decision_tree") -> dict:
         path = self._upload(pid, df, name)
         res = self.client.post("/api/v1/automl/run-pipeline", json={
-            "dataset_id": path, "target_column": "label", "model_type": "decision_tree", "project_id": pid,
+            "dataset_id": path, "target_column": "label", "model_type": model_type, "project_id": pid,
         }, headers=self.h)
         self.assertEqual(res.status_code, 200, res.text)
         return res.json()
@@ -155,11 +155,13 @@ class TestPolicyV11Lifecycle(unittest.TestCase):
 
     def test_scenario4_recurring_regime_reuses_historical_champion(self):
         pid = self._project("v11 Recurring A-B-A")
-        self._train(pid, regime(300, 11, inverted=False), "a_train")
+        # Random Forest: its measured REUSE cost (0.29 of a retrain, U14) makes reuse clearly cheaper than retraining.
+        # For a Decision Tree reuse costs about as much as a retrain, so RETRAIN may win (see the unit tests).
+        self._train(pid, regime(300, 11, inverted=False), "a_train", model_type="random_forest")
         champ_a = self.repo.get_champion_model_version(pid)[1]
         # Regime B arrives; a model trained only on B is a candidate (U10), passes multi_metric_v1 against A on
         # B's holdout, and is promoted explicitly. A is archived with its recorded reference.
-        b = self._train(pid, regime(300, 12, inverted=True), "b_train")
+        b = self._train(pid, regime(300, 12, inverted=True), "b_train", model_type="random_forest")
         self.assertEqual(b["champion_status"], "CANDIDATE_VALIDATED", b["candidate_evaluation"].get("rejection_reasons"))
         self._promote(pid, b["candidate_evaluation"])
         champ_b = self.repo.get_champion_model_version(pid)[1]

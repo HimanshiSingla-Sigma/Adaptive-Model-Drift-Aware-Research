@@ -4,7 +4,7 @@
 # Numeric values are carried over unchanged from the frozen configs/policies/default_amda.yaml
 # and protocol_v1.yaml; only the decision rules changed (see protocol_v1_1.yaml).
 policy:
-  version: "amda_policy_v1.1"
+  version: "amda_policy_v1.2"   # v1.1 rules + U14 measured costs (2026-11-03)
   base_config: "configs/policies/default_amda.yaml"
 
 drift_severity:
@@ -18,11 +18,22 @@ performance:
   benefit_metric: "macro_f1"
 
 costs:
+  # U14 (protocol_v1_1.yaml): c(a) = median CPU time of action a / CPU time of RETRAIN, same estimator, measured
+  # end to end by experiments/measure_costs.py (results: experiments/results/costs_v1/costs.json).
+  # lambda is derived, not chosen: tau_perf_moderate / (tau_perf_severe * c(RETRAIN)) = 0.05 / (0.10 * 1) = 0.5.
   lambda: 0.50
+  # Fallback for estimators without their own measurement: the most expensive measured cost of each action
+  # (conservative: an unmeasured model never looks cheaper to adapt than a measured one).
   retrain: 1.00
-  update: 0.30
-  reuse: 0.10
+  update: 0.76
+  reuse: 0.93
   skip: 0.00
+  measured_by_estimator:
+    RandomForestClassifier: {retrain: 1.00, reuse: 0.29}
+    GradientBoostingClassifier: {retrain: 1.00, reuse: 0.18}
+    LogisticRegression: {retrain: 1.00, reuse: 0.86}
+    DecisionTreeClassifier: {retrain: 1.00, reuse: 0.93}
+    SGDClassifier: {retrain: 1.00, update: 0.76, reuse: 0.90}
 
 constraints:
   min_sample_size: 50          # labelled rows required for RETRAIN

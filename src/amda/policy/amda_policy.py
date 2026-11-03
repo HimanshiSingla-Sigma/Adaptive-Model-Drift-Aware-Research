@@ -21,9 +21,22 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import yaml
 
-POLICY_VERSION = "amda_policy_v1.1"
+POLICY_VERSION = "amda_policy_v1.2"   # v1.1 rules + U14 measured costs per estimator
 DEFAULT_CONFIG_PATH = Path("configs/policies/amda_policy_v1_1.yaml")
 ACTIONS = ("SKIP", "REUSE", "UPDATE", "RETRAIN")
+# Model labels used by the AutoML pipeline -> estimator class names (the registry stores class names)
+ESTIMATOR_ALIASES = {
+    "random_forest": "RandomForestClassifier", "rf": "RandomForestClassifier",
+    "gradient_boosting": "GradientBoostingClassifier", "gbm": "GradientBoostingClassifier",
+    "logistic_regression": "LogisticRegression", "lr": "LogisticRegression",
+    "decision_tree": "DecisionTreeClassifier", "dt": "DecisionTreeClassifier",
+    "sgd": "SGDClassifier",
+}
+
+
+def canonical_estimator(name: str) -> str:
+    key = str(name or "").strip()
+    return ESTIMATOR_ALIASES.get(key.lower().replace("-", "_").replace(" ", "_"), key)
 
 
 @dataclass(frozen=True)
@@ -45,6 +58,8 @@ class PolicyConfig:
         "SGDClassifier", "SGDRegressor", "PassiveAggressiveClassifier", "MultinomialNB",
     )
     tie_break_order: Tuple[str, ...] = ("SKIP", "REUSE", "UPDATE", "RETRAIN")
+    # U14: measured relative costs per estimator, ((estimator, ((action, cost), ...)), ...); empty = use the costs above
+    costs_by_estimator: Tuple[Tuple[str, Tuple[Tuple[str, float], ...]], ...] = ()
 
     def cost(self, action: str) -> float:
         return {
@@ -52,9 +67,26 @@ class PolicyConfig:
             "UPDATE": self.cost_update, "RETRAIN": self.cost_retrain,
         }[action]
 
+    def for_estimator(self, estimator: str) -> "PolicyConfig":
+        """The configuration with the measured costs of this estimator (U14); unchanged if none are configured."""
+        table = dict(self.costs_by_estimator)
+        estimator = canonical_estimator(estimator)
+        if estimator not in table:
+            return self
+        c = dict(table[estimator])
+        return replace_config(
+            self,
+            cost_retrain=float(c.get("RETRAIN", self.cost_retrain)),
+            cost_update=float(c.get("UPDATE", self.cost_update)),
+            cost_reuse=float(c.get("REUSE", self.cost_reuse)),
+            costs_by_estimator=(),
+        )
+
 
 def load_policy_config(path: Optional[Path] = None) -> PolicyConfig:
-    """Reads configs/policies/amda_policy_v1_1.yaml; built-in defaults hold the same values."""
+    """Reads configs/policies/amda_policy_v1_1.yaml, including the measured costs per estimator (U14).
+    Without the file, the built-in PolicyConfig() defaults apply: the protocol v1.0 assumed costs (1.0 / 0.3 / 0.1),
+    which the unit tests use to exercise the decision rules with fixed numbers."""
     cfg_path = Path(path) if path else DEFAULT_CONFIG_PATH
     if not cfg_path.is_file():
         return PolicyConfig()
@@ -76,6 +108,10 @@ def load_policy_config(path: Optional[Path] = None) -> PolicyConfig:
         critical_missingness_delta=float(cons.get("critical_missingness_delta", 0.40)),
         update_capable_estimators=tuple(cons.get("update_capable_estimators", PolicyConfig.update_capable_estimators)),
         tie_break_order=tuple(cons.get("tie_break_order", PolicyConfig.tie_break_order)),
+        costs_by_estimator=tuple(
+            (str(est), tuple((str(a).upper(), float(v)) for a, v in (vals or {}).items()))
+            for est, vals in (costs.get("measured_by_estimator") or {}).items()
+        ),
     )
 
 
@@ -191,7 +227,7 @@ def classify_evidence(state: DecisionState, cfg: PolicyConfig) -> str:
 
 def decide(state: DecisionState, cfg: Optional[PolicyConfig] = None) -> PolicyOutcome:
     """Selects exactly one action: safety gates -> feasibility -> utility -> deterministic tie-break."""
-    cfg = cfg or PolicyConfig()
+    cfg = (cfg or PolicyConfig()).for_estimator(state.champion_model_type)
     label = classify_evidence(state, cfg)
     rejected: Dict[str, str] = {}
     min_retrain = int(state.min_retrain_samples) if state.min_retrain_samples is not None else cfg.min_sample_size

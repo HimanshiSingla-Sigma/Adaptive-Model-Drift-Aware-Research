@@ -80,3 +80,29 @@ amendments:
   U11_reapproval:   # approved 2026-10-29
     rejected: "terminal for the decision; approve returns 409 DECISION_REJECTED; obtain a fresh decision by monitoring again"
     failed_or_cancelled: "approving again opens a new attempt record (idempotency_key suffix _attempt<n>); earlier attempts unchanged"
+
+  U14_measured_costs:   # requested by the operator 2026-11-03; written before any measurement was taken
+    replaces: "adaptation_costs (assumed relative costs 1.0 / 0.3 / 0.1 / 0)"
+    definition: "c(a) = median CPU time to execute action a end to end / median CPU time of RETRAIN, same learner; c(SKIP) = 0"
+    end_to_end:
+      RETRAIN: "fit candidate on the batch (80%), serialise it, predict holdout with candidate and incumbent, promotion gate"
+      UPDATE: "copy incumbent, partial_fit on the batch (80%), serialise it, predict holdout with candidate and incumbent, promotion gate"
+      REUSE: "load the archived model from disk, predict the batch with it and with the incumbent, promotion gate"
+    clock: "time.process_time (CPU) as the measure; time.perf_counter (wall) recorded as a cross-check"
+    conditions: "single process, single thread (OMP/MKL/OpenBLAS threads = 1, n_jobs = 1), one warm-up execution discarded"
+    sample: "every monitoring batch of ELEC2 (336 rows) and of synthetic S1 (500 rows), seed 42, 3 repetitions per batch"
+    validation_criteria:   # fixed in advance; a failed criterion is reported, not tuned away
+      repeatability: "median coefficient of variation across the 3 repetitions < 0.10"
+      timer_known_answer: "a calibrated fixed workload is measured within 5% of its reference; timer overhead < 1% of the cheapest action"
+      clock_agreement: "CPU-based and wall-clock-based cost ratios agree within 15%"
+      scaling: "log-log slope of CPU time vs batch size (100-3200 rows): Random Forest RETRAIN in [0.9, 1.5] (n log n), SGD RETRAIN / UPDATE and REUSE in [0.7, 1.3] (linear)"
+    lambda: "derived, not chosen: lambda = tau_perf_moderate / (tau_perf_severe * c(RETRAIN)) = 0.05 / (0.10 * 1) = 0.5, so RETRAIN needs 95% confidence of a loss above tau_perf_moderate"
+    use_in_experiments: "costs measured per learner and applied to that learner's runs; reported costs are also given in CPU seconds"
+    sensitivity: "A0 rerun with all non-zero costs x0.5 and x2, and with lambda in {0.25, 1.0}; conclusions reported for each setting"
+
+  U15_chance_baseline_gate:   # approved by the operator 2026-11-03
+    replaces: "U10 first_champion_gate (bootstrap_majority_v1: CI lower bound of macroF1_model - macroF1_majority > 0)"
+    reason: "Always predicting the majority class scores far below chance on macro-F1, so any non-constant model beat it. Measured over 40 pure-noise datasets (Decision Tree, 300 rows): 65% passed with default and 68% with tuned hyperparameters."
+    gate: "bootstrap_chance_v1: 95% percentile-bootstrap CI lower bound (B=1000, seed 42) of macroF1_model - macroF1_chance > 0"
+    chance: "expected macro-F1 of guessing each class with its training frequency q_k when it occurs with holdout frequency p_k: mean_k 2 p_k q_k / (p_k + q_k)"
+    measured_effect: "40 datasets each: pure noise 0% (default) / 2.5% (tuned) pass (experiments/gate_noise_check.py -> experiments/results/gate_u15/noise_check.json); clear signal 95% / 100% pass; weak signal 25% / 20% pass"

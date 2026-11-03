@@ -81,6 +81,9 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
   const [selectedModel, setSelectedModel] = useState<string>('random_forest');
   const [testSize, setTestSize] = useState<number>(0.2);
   const [seed, setSeed] = useState<number>(42);
+  // Cross-validated hyperparameter search on the training split before the final fit
+  const [tuneHyperparams, setTuneHyperparams] = useState<boolean>(true);
+  const [cvFolds, setCvFolds] = useState<number>(5);
   const [missingStrategy, setMissingStrategy] = useState<string>('median');
   const [trainingLogs, setTrainingLogs] = useState<string[]>([]);
 
@@ -518,6 +521,7 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
       `[00:00.25] Validating schema: ${datasetPreview.column_count} features, target column "${targetColumn}".`,
       `[00:00.58] Applying ${missingStrategy} imputation and StandardScaling...`,
       `[00:00.95] Splitting dataset: ${(100 - testSize * 100).toFixed(0)}% train, ${(testSize * 100).toFixed(0)}% holdout test (seed ${seed}).`,
+      ...(tuneHyperparams ? [`[00:01.10] Grid search: ${cvFolds}-fold stratified cross-validation on the training split (macro-F1)...`] : []),
       `[00:01.40] Fitting ${selectedModel.replace(/_/g, ' ')} and evaluating on the holdout split...`,
     ]);
 
@@ -534,6 +538,8 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
         seed: seed,
         missing_strategy: missingStrategy,
         scaling: 'standard',
+        tune_hyperparameters: tuneHyperparams,
+        cv_folds: cvFolds,
         user_id: session?.user?.id,
         project_name: session?.project?.name,
         project_id: effProjectId,
@@ -1266,8 +1272,34 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
                       />
                     </div>
 
+                    <div className="space-y-2">
+                      <label className="flex items-center gap-2 text-xs font-semibold text-text-secondary cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={tuneHyperparams}
+                          onChange={(e) => setTuneHyperparams(e.target.checked)}
+                          className="accent-indigo-500"
+                        />
+                        Tune hyperparameters with cross-validation
+                      </label>
+                      {tuneHyperparams && (
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-text-secondary">Stratified folds (k)</span>
+                          <select
+                            value={cvFolds}
+                            onChange={(e) => setCvFolds(parseInt(e.target.value))}
+                            className="bg-[#111728] border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono outline-none focus:border-indigo-500"
+                          >
+                            {[3, 5, 10].map((k) => <option key={k} value={k}>{k}</option>)}
+                          </select>
+                        </div>
+                      )}
+                    </div>
+
                     <p className="text-[11px] text-text-muted leading-relaxed">
-                      Evaluation uses a single stratified holdout split; there is no cross-validation, class weighting or early stopping.
+                      {tuneHyperparams
+                        ? `A grid search scores each setting by macro-F1 with ${cvFolds}-fold stratified cross-validation on the training split only (preprocessing is refitted inside every fold); the best setting is then trained and evaluated once on the untouched holdout.`
+                        : 'Default hyperparameters; evaluation uses a single stratified holdout split.'}
                     </p>
                   </div>
                 </div>
@@ -1446,6 +1478,31 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
                   </div>
                 );
               })()}
+
+              {/* Cross-validated hyperparameter tuning (training split only) */}
+              {pipelineResult.hyperparameter_tuning?.tuned && (() => {
+                const t = pipelineResult.hyperparameter_tuning;
+                const fmt = (v: any) => (v === null ? 'None' : String(v));
+                return (
+                  <div className="p-4 rounded-xl border border-indigo-500/25 bg-indigo-500/[0.05] text-xs space-y-2">
+                    <div className="font-bold text-indigo-200">
+                      Hyperparameter tuning: {t.cv_folds}-fold stratified cross-validation over {t.candidates_evaluated} settings
+                    </div>
+                    <div className="font-mono text-text-secondary">
+                      Selected: {Object.entries(t.best_params || {}).map(([k, v]) => `${k}=${fmt(v)}`).join(', ') || 'defaults'}
+                    </div>
+                    <div className="text-text-muted font-mono">
+                      CV macro-F1 {Number(t.best_cv_macro_f1_mean).toFixed(4)} ± {Number(t.best_cv_macro_f1_std).toFixed(4)}
+                      {typeof t.default_cv_macro_f1_mean === 'number' && <> · default hyperparameters {t.default_cv_macro_f1_mean.toFixed(4)}</>}
+                    </div>
+                  </div>
+                );
+              })()}
+              {pipelineResult.hyperparameter_tuning && pipelineResult.hyperparameter_tuning.tuned === false && tuneHyperparams && (
+                <div className="p-3 rounded-xl border border-white/10 text-xs text-text-muted">
+                  Hyperparameter tuning skipped: {pipelineResult.hyperparameter_tuning.reason}. Default hyperparameters were used.
+                </div>
+              )}
 
               {/* Holdout Metric Leaderboard */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

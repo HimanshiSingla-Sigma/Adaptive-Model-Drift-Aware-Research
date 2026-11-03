@@ -1,0 +1,61 @@
+{
+  "datasets_per_kind": 40,
+  "rows": 300,
+  "model": "decision_tree",
+  "results": {
+    "pure_noise": {
+      "majority_default": {
+        "passed": 26,
+        "share": 0.65
+      },
+      "majority_tuned": {
+        "passed": 27,
+        "share": 0.675
+      },
+      "chance_default": {
+        "passed": 0,
+        "share": 0.0
+      },
+      "chance_tuned": {
+        "passed": 1,
+        "share": 0.025
+      }
+    },
+    "weak_pattern": {
+      "majority_default": {
+        "passed": 35,
+        "share": 0.875
+      },
+      "majority_tuned": {
+        "passed": 37,
+        "share": 0.925
+      },
+      "chance_default": {
+        "passed": 10,
+        "share": 0.25
+      },
+      "chance_tuned": {
+        "passed": 8,
+        "share": 0.2
+      }
+    },
+    "clear_pattern": {
+      "majority_default": {
+        "passed": 40,
+        "share": 1.0
+      },
+      "majority_tuned": {
+        "passed": 40,
+        "share": 1.0
+      },
+      "chance_default": {
+        "passed": 38,
+        "share": 0.95
+      },
+      "chance_tuned": {
+        "passed": 40,
+        "share": 1.0
+      }
+    }
+  }
+}

@@ -28,7 +28,7 @@ import os
 
 # Isolation: never touch the operator's cloud resources from an experiment
 os.environ["AMDA_PERSISTENCE_MODE"] = "memory"
-os.environ["AMDA_STORAGE_BACKEND"] = "memory"
+os.environ["AMDA_STORAGE_BACKEND"] = "local"
 os.environ["MLFLOW_TRACKING_URI"] = ""
 for _key in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_KEY", "GROQ_API_KEY"):
     os.environ[_key] = ""
@@ -46,13 +46,14 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 import sklearn
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.impute import SimpleImputer
-from sklearn.linear_model import SGDClassifier
+from sklearn.linear_model import LogisticRegression, SGDClassifier
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
+from sklearn.tree import DecisionTreeClassifier
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
@@ -60,6 +61,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from amda.monitoring.calibration import calibrated_severity_thresholds  # noqa: E402
 from amda.policy.amda_policy import (  # noqa: E402
     DecisionState, HistoricalCandidate, PolicyConfig, PolicyOutcome, decide, evaluate_variant, load_policy_config,
+    replace_config,
 )
 from amda.services.candidate_evaluation_policy import (  # noqa: E402
     MultiMetricEvaluationPolicy, MultiMetricPolicyConfig, bootstrap_degradation, bootstrap_gain,
@@ -72,7 +74,22 @@ WEIGHTS = (0.40, 0.30, 0.30)               # alpha_KS, beta_W1, gamma_JS
 HOLDOUT_FRACTION = 0.20                    # U13: stratified 20% of the triggering batch
 PERIOD_B1 = 5                              # protocol_v1.yaml: B1 period_batches
 AMDA_VARIANTS = ("A0", "A1", "A2")
-GATED = set(AMDA_VARIANTS)                 # AMDA variants promote only through the candidate gate
+# Sensitivity variants (U14): A0 decisions under perturbed assumptions. RETRAIN is the cost unit, so scaling every
+# cost equals scaling lambda; the cost perturbation therefore scales the relative costs of UPDATE and REUSE.
+SENSITIVITY = {"A0_RC05": ("relative", 0.5), "A0_RC2": ("relative", 2.0), "A0_L025": ("lambda", 0.25), "A0_L1": ("lambda", 1.0)}
+GATED = set(AMDA_VARIANTS) | set(SENSITIVITY)   # AMDA variants promote only through the candidate gate
+
+
+def decision_config(cfg: PolicyConfig, variant: str) -> PolicyConfig:
+    """The configuration a variant decides with (costs are always reported with the measured cfg)."""
+    if variant not in SENSITIVITY:
+        return cfg
+    kind, x = SENSITIVITY[variant]
+    if kind == "lambda":
+        return replace_config(cfg, cost_lambda=x)
+    scale = lambda table: tuple((a, v * x if a in ("UPDATE", "REUSE") else v) for a, v in table)
+    return replace_config(cfg, cost_update=cfg.cost_update * x, cost_reuse=cfg.cost_reuse * x,
+                          costs_by_estimator=tuple((e, scale(t)) for e, t in cfg.costs_by_estimator))
 # Ablation A0NG: A0's decisions, but every candidate is promoted without the gate (isolates the gate's effect)
 
 
@@ -174,9 +191,15 @@ def synthetic_stream(scenario: str, seed: int, n_batches: int = 40, batch_rows: 
 # Models
 # ----------------------------------------------------------------------------
 def make_model(kind: str, seed: int) -> Pipeline:
-    """Same estimator settings as the platform's AutoML 'random_forest' (agents/automl_tools.py); SGD for UPDATE."""
+    """Same estimator settings as the platform's AutoML models (agents/automl_tools.py); SGD for UPDATE."""
     if kind == "rf":
         clf = RandomForestClassifier(n_estimators=100, min_samples_leaf=2, random_state=seed, n_jobs=1)
+    elif kind == "gb":
+        clf = GradientBoostingClassifier(n_estimators=100, max_depth=4, random_state=seed)
+    elif kind == "lr":
+        clf = LogisticRegression(max_iter=1000, random_state=seed)
+    elif kind == "dt":
+        clf = DecisionTreeClassifier(max_depth=8, random_state=seed)
     elif kind == "sgd":
         clf = SGDClassifier(loss="log_loss", alpha=1e-4, random_state=seed)
     else:
@@ -184,7 +207,8 @@ def make_model(kind: str, seed: int) -> Pipeline:
     return Pipeline([("imputer", SimpleImputer(strategy="median")), ("scaler", StandardScaler()), ("clf", clf)])
 
 
-MODEL_TYPE = {"rf": "RandomForestClassifier", "sgd": "SGDClassifier"}
+MODEL_TYPE = {"rf": "RandomForestClassifier", "gb": "GradientBoostingClassifier", "lr": "LogisticRegression",
+              "dt": "DecisionTreeClassifier", "sgd": "SGDClassifier"}
 
 
 @dataclass
@@ -277,7 +301,7 @@ def build_state(champ: Deployed, archive: List[Deployed], batch: pd.DataFrame, s
 def choose(variant: str, state: DecisionState, t: int, cfg: PolicyConfig) -> str:
     if variant in ("A0", "A1", "A2", "B0", "B2"):
         return evaluate_variant(state, variant, cfg).selected_action
-    if variant == "A0NG":
+    if variant == "A0NG" or variant in SENSITIVITY:
         return evaluate_variant(state, "A0", cfg).selected_action
     if variant == "B1":     # periodic retraining every P batches, regardless of evidence
         return "RETRAIN" if (t + 1) % PERIOD_B1 == 0 else "SKIP"
@@ -292,6 +316,8 @@ def gate(y_true: np.ndarray, y_cand: np.ndarray, y_inc: np.ndarray) -> Tuple[boo
 
 
 def run_stream(stream: Stream, variant: str, kind: str, seed: int, cfg: PolicyConfig) -> Dict[str, Any]:
+    measured = cfg                          # costs are reported with the measured values
+    cfg = decision_config(cfg, variant)     # decisions use the variant's assumptions
     f, tgt = stream.features, stream.target
     t0 = time.perf_counter()
     model, train, hold = fit_on_window(kind, seed, stream.initial, f, tgt)
@@ -300,7 +326,8 @@ def run_stream(stream: Stream, variant: str, kind: str, seed: int, cfg: PolicyCo
     archive: List[Deployed] = []
     fit_seconds = time.perf_counter() - t0
     gated = variant in GATED
-    with_history = variant in ("A0", "A2", "A0NG")
+    cost_cfg = measured.for_estimator(MODEL_TYPE[kind])   # measured costs of this learner (U14), for every variant
+    with_history = variant in ("A0", "A2", "A0NG") or variant in SENSITIVITY
     records: List[Dict[str, Any]] = []
     next_version = 1
 
@@ -329,7 +356,7 @@ def run_stream(stream: Stream, variant: str, kind: str, seed: int, cfg: PolicyCo
                     xs = cand[:-1].transform(train[f])          # the scaler stays as fitted; only the weights move
                     cand[-1].partial_fit(xs, train[tgt].to_numpy(), classes=np.array([0, 1]))
             fit_seconds += time.perf_counter() - ts
-            cost = cfg.cost(action)
+            cost = cost_cfg.cost(action)
             if cand is None:
                 outcome = "infeasible"
             else:
@@ -342,8 +369,8 @@ def run_stream(stream: Stream, variant: str, kind: str, seed: int, cfg: PolicyCo
                     champ = Deployed(f"v{next_version}", cand, train, macro_f1(y_h, p_cand), t)
                     next_version += 1
         elif action == "REUSE":
-            cost = cfg.cost("REUSE")
-            chosen = evaluate_variant(state, "A0" if variant == "A0NG" else variant, cfg).selected_model_version_id
+            cost = cost_cfg.cost("REUSE")
+            chosen = evaluate_variant(state, "A0" if (variant == "A0NG" or variant in SENSITIVITY) else variant, cfg).selected_model_version_id
             hist = next((k for k in archive if k.version == chosen), None)
             if hist is None:
                 outcome = "missing"

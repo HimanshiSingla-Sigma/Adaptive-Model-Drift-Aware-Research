@@ -835,6 +835,8 @@ class AdaptationExecutionService:
             project_name=f"proj_{project_id}",
             user_id=str(user.id),
             register_as_champion=False,  # a RETRAIN result is a candidate until promoted
+            # Reuse the champion's cross-validated hyperparameters: tuning runs once, in the initial AutoML training
+            hyperparameters=((champ_ver.get("hyperparameters") or {}).get("tuned_params") or None),
         )
 
         cand_macro_f1 = float(candidate_metrics.get("macro_f1", 0.0))
@@ -949,6 +951,8 @@ class AdaptationExecutionService:
                 "adaptation_action": "RETRAIN",
                 "training_source": {k: training_source[k] for k in ("path", "sha256")},
                 "training_composition": training_source.get("components", {}),
+                # Inherited from the champion, so every later RETRAIN keeps the tuned values
+                "tuned_params": (champ_ver.get("hyperparameters") or {}).get("tuned_params") or {},
             },
             metrics=candidate_metrics,
             is_champion=False,  # ALWAYS False in Stage 4.2!

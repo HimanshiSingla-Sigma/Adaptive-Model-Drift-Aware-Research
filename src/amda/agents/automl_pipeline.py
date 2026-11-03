@@ -10,6 +10,7 @@ from .automl_tools import (
     preprocess_features_tool,
     transform_and_split_tool,
     train_supervised_model_tool,
+    tune_hyperparameters_tool,
     explain_with_groq_tool,
     persist_to_supabase_tool,
     ToolExecutionLog,
@@ -34,6 +35,8 @@ def run_automl_multi_agent_pipeline(
     project_name: Optional[str] = None,
     project_id: Optional[str] = None,
     reference_source: Optional[Dict[str, Any]] = None,
+    tune_hyperparameters: bool = True,
+    cv_folds: int = 5,
 ) -> Dict[str, Any]:
     """Executes the complete multi-agent pipeline with explicit tool calling.
 
@@ -82,6 +85,26 @@ def run_automl_multi_agent_pipeline(
     )
     tool_logs.append(split_log)
 
+    # Step 3b: Model Selection Agent tunes hyperparameters with stratified k-fold CV on the training partition only
+    # (preprocessing refitted inside each fold); validation and test rows are not used.
+    X_train_raw = split_log.details.pop("X_train_raw", None)
+    best_params: Dict[str, Any] = {}
+    tuning: Dict[str, Any] = {"tuned": False, "reason": "disabled for this run"}
+    if tune_hyperparameters and X_train_raw is not None:
+        logger.info(f"Agent [Model Selection]: Invoking tune_hyperparameters_tool ({cv_folds}-fold CV)...")
+        best_params, tuning, tune_log = tune_hyperparameters_tool(
+            X_train_raw=X_train_raw,
+            y_train=y_train,
+            feature_names=feature_names,
+            model_type=model_type,
+            seed=seed,
+            scaling=scaling,
+            missing_strategy=missing_strategy,
+            cv_folds=cv_folds,
+            step_index=4,
+        )
+        tool_logs.append(tune_log)
+
     # Step 4: Model Training Agent calls train_supervised_model_tool
     logger.info(f"Agent [Model Training]: Invoking train_supervised_model_tool with algorithm='{model_type}'...")
     model, metrics, feature_importances, confusion_mat, train_log = train_supervised_model_tool(
@@ -101,12 +124,14 @@ def run_automl_multi_agent_pipeline(
         user_id=user_id,
         # MLflow stage is informational; the DB decides champion status after the gate below
         register_as_champion=False,
+        hyperparameters=best_params,
     )
     tool_logs.append(train_log)
 
-    # Bootstrap gate (U10): beat the training-majority-class baseline on the holdout with CI_lower > 0
+    # First-champion gate (U10, chance baseline U15): beat chance-level macro-F1 on the holdout with CI_lower > 0
     majority_class = int(np.bincount(np.asarray(y_train).astype(int)).argmax())
-    bootstrap_gate = evaluate_bootstrap_gate(y_test, model.predict(X_test), majority_class)
+    train_prior = np.bincount(np.asarray(y_train).astype(int)) / len(y_train)
+    bootstrap_gate = evaluate_bootstrap_gate(y_test, model.predict(X_test), majority_class, class_prior=train_prior)
 
     # Step 5: Explainability Agent calls explain_with_groq_tool
     logger.info("Agent [Explainability & Synthesis]: Invoking explain_with_groq_tool...")
@@ -151,6 +176,7 @@ def run_automl_multi_agent_pipeline(
         target_classes=target_classes,
         feature_importances=feature_importances,
         is_llm_generated=is_llm,
+        tuning={"tuned_params": best_params, **{k: v for k, v in tuning.items() if k != "candidates"}},
     )
     tool_logs.append(persist_log)
 
@@ -175,5 +201,6 @@ def run_automl_multi_agent_pipeline(
         "champion_status": persisted_ids.get("champion_status"),
         "bootstrap_gate": persisted_ids.get("bootstrap_gate"),
         "candidate_evaluation": persisted_ids.get("candidate_evaluation"),
+        "hyperparameter_tuning": tuning,
         "tool_execution_logs": [log.to_dict() for log in tool_logs],
     }

@@ -28,6 +28,7 @@ ACTION_COLOURS = {"SKIP": "#c9c8c2", "REUSE": SERIES[2], "UPDATE": SERIES[3], "R
 VARIANT_NAMES = {
     "A0": "A0 AMDA (full)", "A1": "A1 no REUSE", "A2": "A2 no cost", "B0": "B0 static",
     "B1": "B1 periodic", "B2": "B2 drift-triggered", "B3": "B3 always update", "A0NG": "A0 without gate",
+    "A0_RC05": "A0, relative costs x0.5", "A0_RC2": "A0, relative costs x2", "A0_L025": "A0, lambda 0.25", "A0_L1": "A0, lambda 1.0",
 }
 
 plt.rcParams.update({
@@ -135,6 +136,41 @@ def recovery(runs: List[Dict]) -> pd.DataFrame:
         censored_runs=("censored", "sum"), post_drift_f1_mean=("post_drift_f1", "mean"),
         post_drift_f1_sd=("post_drift_f1", "std"),
     ).reset_index().round(3)
+
+
+def sensitivity(runs: List[Dict], summary: pd.DataFrame) -> pd.DataFrame:
+    """A0 under perturbed decision assumptions (A0_RC05/A0_RC2: relative costs x0.5/x2; A0_L025/A0_L1: lambda) against
+    A0 on the same stream, learner and seed: macro-F1 and cost differences, share of batches with the same action, and
+    how often A0's macro-F1 ranking against an adaptive baseline (B1, B2, B3) flips."""
+    by = {(r["stream"], r["model"], r["variant"], r["seed"]): r for r in runs}
+    rows = []
+    for (st, m, v, seed), r in by.items():
+        if not v.startswith("A0_") or (st, m, "A0", seed) not in by:
+            continue
+        a = by[(st, m, "A0", seed)]
+        rows.append({"variant": v, "model": m, "stream": st,
+                     "d_f1": r["mean_macro_f1"] - a["mean_macro_f1"], "d_cost": r["total_cost"] - a["total_cost"],
+                     "agree": float(np.mean([x["action"] == y["action"] for x, y in zip(a["batches"], r["batches"])]))})
+    if not rows:
+        return pd.DataFrame()
+    df = pd.DataFrame(rows)
+    s = summary.set_index(["stream", "model", "variant"])
+    flips = []
+    for (v, m), g in df.groupby(["variant", "model"]):
+        n_cmp = n_flip = 0
+        for st in g.stream.unique():
+            for b in ("B1", "B2", "B3"):
+                if (st, m, b) not in s.index:
+                    continue
+                n_cmp += 1
+                ref = s.loc[(st, m, "A0"), "macro_f1_mean"] > s.loc[(st, m, b), "macro_f1_mean"]
+                n_flip += int((s.loc[(st, m, v), "macro_f1_mean"] > s.loc[(st, m, b), "macro_f1_mean"]) != ref)
+        flips.append({"variant": v, "model": m, "ranking_comparisons": n_cmp, "ranking_flips": n_flip})
+    out = df.groupby(["variant", "model"]).agg(
+        d_f1_mean=("d_f1", "mean"), d_f1_min=("d_f1", "min"), d_f1_max=("d_f1", "max"),
+        d_cost_mean=("d_cost", "mean"), agree_mean=("agree", "mean"), agree_min=("agree", "min"),
+    ).reset_index().merge(pd.DataFrame(flips), on=["variant", "model"])
+    return out.round(4)
 
 
 # ----------------------------------------------------------------------------
@@ -321,6 +357,7 @@ def main() -> None:
     summary.to_csv(out / "summary.csv", index=False)
     comparisons(runs).to_csv(out / "comparisons.csv", index=False)
     recovery(runs).to_csv(out / "recovery.csv", index=False)
+    sensitivity(runs, summary).to_csv(out / "sensitivity.csv", index=False)
     info = dataset_figures(out)
     (out / "dataset_stats.json").write_text(json.dumps(info, indent=2, default=str))
 

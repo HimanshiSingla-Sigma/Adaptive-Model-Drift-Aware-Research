@@ -175,6 +175,8 @@ export const api = {
     seed?: number;
     missing_strategy?: string;
     scaling?: string;
+    tune_hyperparameters?: boolean;
+    cv_folds?: number;
     user_id?: string;
     project_name?: string;
     project_id?: string;

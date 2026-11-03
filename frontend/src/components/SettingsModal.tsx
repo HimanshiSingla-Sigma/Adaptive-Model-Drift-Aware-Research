@@ -46,7 +46,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
             <div>
               <h2 className="text-base font-bold text-white">Platform Settings & Configuration</h2>
-              <p className="text-xs text-text-muted">Runtime configuration (decision policy amda_policy_v1.1)</p>
+              <p className="text-xs text-text-muted">Runtime configuration (decision policy amda_policy_v1.2)</p>
             </div>
           </div>
           <button
@@ -99,7 +99,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="card p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] space-y-3">
             <div className="flex items-center gap-2 text-xs font-semibold text-white">
               <Sliders size={14} className="text-amber-400" />
-              <span>Decision Policy v1.1 (configs/policies/amda_policy_v1_1.yaml)</span>
+              <span>Decision Policy v1.2 (configs/policies/amda_policy_v1_1.yaml)</span>
             </div>
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="p-2.5 rounded-lg bg-black/20 border border-white/[0.04]">

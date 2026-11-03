@@ -61,6 +61,9 @@ class RunPipelineRequest(BaseModel):
     seed: int = 42
     missing_strategy: str = "median"
     scaling: str = "standard"
+    # Stratified k-fold cross-validated grid search on the training partition before the final fit
+    tune_hyperparameters: bool = True
+    cv_folds: int = Field(default=5, ge=2, le=10)
     user_id: Optional[str] = None
     project_name: Optional[str] = None
     project_id: Optional[str] = None
@@ -394,6 +397,8 @@ def run_pipeline(
             project_name=active_project_name,
             project_id=active_project_id,
             reference_source=reference_source,
+            tune_hyperparameters=req.tune_hyperparameters,
+            cv_folds=req.cv_folds,
         )
         # Lifecycle reflects the gated outcome (set during persistence); a rejected first model is not available
         if result.get("champion_status") != "BOOTSTRAP_REJECTED":

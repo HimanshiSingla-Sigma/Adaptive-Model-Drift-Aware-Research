@@ -41,13 +41,27 @@ class TestBootstrapGateUnit(unittest.TestCase):
         res = evaluate_bootstrap_gate(y, y, majority_class=0)
         self.assertTrue(res["passed"])
         self.assertGreater(res["ci_lower"], 0)
-        self.assertEqual(res["policy_version"], "bootstrap_majority_v1")
+        self.assertEqual(res["policy_version"], "bootstrap_chance_v1")
 
     def test_majority_only_model_fails(self):
         y = np.array([0, 1] * 30)
         res = evaluate_bootstrap_gate(y, np.zeros_like(y), majority_class=0)
         self.assertFalse(res["passed"])
         self.assertIn("BOOTSTRAP_GATE_FAILED", res["rejection_reasons"][0])
+
+    def test_random_guessing_does_not_pass(self):
+        """U15: a model that guesses at random beats the majority-class baseline on macro-F1 but not chance."""
+        rng = np.random.default_rng(5)
+        y = rng.integers(0, 2, 300)
+        passes = sum(evaluate_bootstrap_gate(y, np.random.default_rng(s).integers(0, 2, 300), 0, class_prior=[0.5, 0.5])["passed"]
+                     for s in range(40))
+        self.assertLessEqual(passes, 2)   # about 2.5% expected by chance
+
+    def test_chance_baseline_value(self):
+        y = np.array([0] * 60 + [1] * 40)
+        res = evaluate_bootstrap_gate(y, y, majority_class=0, class_prior=[0.6, 0.4])
+        self.assertAlmostEqual(res["baseline_macro_f1"], 0.5, places=4)   # p = q -> F1_k = p_k, mean = 0.5
+        self.assertTrue(res["passed"])
 
     def test_small_holdout_is_inconclusive(self):
         y = np.array([0, 1] * 5)
@@ -144,7 +158,10 @@ class TestBootstrapGateAPI(unittest.TestCase):
 
     def test_retraining_with_champion_creates_validated_candidate_then_explicit_promotion(self):
         pid = self._project("U10 Candidate Promote")
-        first = self._train(pid, learnable(300, 3, noise=0.30), "noisy_first")
+        # 25% label noise: better than chance (U15) yet clearly beatable by a model trained on clean data.
+        # At 30% the 60-row holdout cannot show the model beats chance (U15 rejects it); at 20% the noisy model already
+        # learns the boundary (0.99 on clean data), so a clean model cannot add the required 0.01.
+        first = self._train(pid, learnable(300, 3, noise=0.25), "noisy_first")
         self.assertEqual(first["champion_status"], "CHAMPION_BOOTSTRAPPED")
         champ_before = str(self.repo.get_champion_model_version(pid)[1]["id"])
 
