@@ -318,7 +318,7 @@ add(new Paragraph({ children: [T("Research Article", { size: 18, smallCaps: true
   border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: "000000", space: 4 } } }));
 add(new Paragraph({ children: [T("AMDA: Adaptive Model Drift-Aware Autonomous MLOps for Evidence-Based Machine Learning Model Adaptation", { bold: true, size: 34 })],
   alignment: AlignmentType.LEFT, spacing: { after: 240, line: 300 } }));
-add(new Paragraph({ children: [T("Himanshi Singla", { size: 24 }), T("1,*", { size: 24, superScript: true })], spacing: { after: 100 } }));
+add(new Paragraph({ children: [T("Himanshi Singla", { size: 24 }), T("1,*", { size: 24, superScript: true }), T(", Eklavya Gogia", { size: 24 }), T("1", { size: 24, superScript: true })], spacing: { after: 100 } }));
 add(new Paragraph({ children: [T("1", { size: 18, superScript: true }), T("[Department], [Institution], [City], [Country]", { size: 18, italics: true })], spacing: { after: 20 } }));
 add(new Paragraph({ children: [T("*", { size: 18, superScript: true }), T("Corresponding author: [e-mail address]", { size: 18, italics: true })], spacing: { after: 320 } }));
 
@@ -727,7 +727,7 @@ const doc = new Document({
     headers: {
       default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT,
         border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: "8C8C8C", space: 4 } },
-        children: [T("H. Singla · AMDA: evidence-based model adaptation under drift", { size: 17, italics: true, color: "404040" })] })] }),
+        children: [T("H. Singla, E. Gogia · AMDA: evidence-based model adaptation under drift", { size: 17, italics: true, color: "404040" })] })] }),
       first: new Header({ children: [new Paragraph({ children: [] })] }),
     },
     footers: {
