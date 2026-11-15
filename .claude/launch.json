@@ -1,0 +1,41 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "amda-backend",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/himanshi/Desktop/amda_research && PYTHONPATH=src MLFLOW_DISABLE_AGENT_HINT=1 exec .venv/bin/python -m uvicorn amda.api.app:app --port 8000"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "amda-backend-isolated",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": [
+        "/private/tmp/claude-501/-Users-himanshi-Desktop-amda-research/5ddbf11a-aecb-49cb-a750-e6b4d0c34bd6/scratchpad/run_backend_isolated.sh"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "amda-frontend",
+      "runtimeExecutable": "/Users/himanshi/Desktop/amda_research/frontend/node_modules/.bin/vite",
+      "runtimeArgs": [
+        "--port",
+        "5173",
+        "--strictPort"
+      ],
+      "cwd": "/Users/himanshi/Desktop/amda_research/frontend",
+      "port": 5173
+    },
+    {
+      "name": "amda-backend-isolated-8001",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": [
+        "/private/tmp/claude-501/-Users-himanshi-Desktop-amda-research/5ddbf11a-aecb-49cb-a750-e6b4d0c34bd6/scratchpad/run_backend_isolated_8001.sh"
+      ],
+      "port": 8001
+    }
+  ]
+}
