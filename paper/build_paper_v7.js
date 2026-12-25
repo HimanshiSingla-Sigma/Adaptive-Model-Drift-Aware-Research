@@ -159,20 +159,20 @@ const NONE = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
 function table(header, rows, widths, opts = {}) {
   const total = widths.reduce((a, b) => a + b, 0);
   const g = opts.group;
-  const cell = (text, i, { head = false, top = NONE, bottom = NONE } = {}) => new TableCell({
+  const cell = (text, i, { head = false, top = NONE, bottom = NONE, keep = head } = {}) => new TableCell({
     width: { size: widths[i], type: WidthType.DXA },
-    margins: { top: 45, bottom: 45, left: 70, right: 70 },
+    margins: { top: opts.pad ?? 45, bottom: opts.pad ?? 45, left: 70, right: 70 },
     borders: { top, left: NONE, bottom, right: NONE },
     // A blank cell still gets a run at the table's size, otherwise its line height falls back to the 11 pt default
     children: [new Paragraph({ children: runs(String(text) === "" ? " " : String(text), { size: opts.size ?? 17, bold: head }),
-      run: { size: opts.size ?? 17 }, spacing: { before: 0, after: 0, line: 228 },
+      run: { size: opts.size ?? 17 }, spacing: { before: 0, after: 0, line: 228 }, keepNext: keep,
       alignment: i === 0 || opts.leftAll ? AlignmentType.LEFT : AlignmentType.CENTER })],
   });
   const body = rows.map((r, ri) => {
     const newGroup = g !== undefined && ri > 0 && r[g] !== rows[ri - 1][g];
     const shown = g !== undefined && ri > 0 && !newGroup ? r.map((c, i) => (i === g ? "" : c)) : r;
     return new TableRow({ cantSplit: true, children: shown.map((c, i) => cell(c, i, {
-      top: newGroup ? HAIR : NONE, bottom: ri === rows.length - 1 ? THICK : NONE })) });
+      keep: ri < 1 || (ri >= rows.length - 3 && ri < rows.length - 1), top: newGroup ? HAIR : NONE, bottom: ri === rows.length - 1 ? THICK : NONE })) });
   });
   afterBlock = true;
   return [
@@ -446,7 +446,7 @@ function winTable() {
     return [rank(m, v).toFixed(1), `${wins(m, v)} of 6`, clear(m, v), wins(m, v) >= 4 && rank(m, REV) < rank(m, v) ? "yes" : "no"];
   };
   return table(["Method", "RF: rank", "AMDA-R wins", "Clear +/−", "Rule met", "SGD: rank", "AMDA-R wins", "Clear +/−", "Rule met"],
-    [REV, ...order].map((v) => [RSN[v].replace(" (revised)", "").replace(" (initial)", ""), ...cells("rf", v), ...cells("sgd", v)]), [2160, 880, 980, 900, 820, 900, 980, 900, 840], { size: 16 });
+    [REV, ...order].map((v) => [RSN[v].replace(" (revised)", "").replace(" (initial)", ""), ...cells("rf", v), ...cells("sgd", v)]), [2160, 880, 980, 900, 820, 900, 980, 900, 840], { size: 16, pad: 20 });
 }
 // Effect of the gate alone: B4 with the revised gate minus B4 without it, paired by seed (Student t, 5 seeds)
 const rsRuns = fs.readFileSync(path.join(RSD, "runs.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
@@ -509,7 +509,7 @@ add(P("This rule of doing nothing without evidence is often called *fail-closed*
 add(H1("4. Proposed Methodology"));
 add(H2("4.1 Overview"));
 add(P("Fig. 1 shows how AMDA works. First, the user uploads data, and the platform cleans it, trains a model and makes it the first champion, provided that it is clearly better than guessing. The default model is a Random Forest [30] from scikit-learn [31], and its settings are chosen by a grid search with five-fold cross-validation. Gradient Boosting, Logistic Regression, a Decision Tree and SGD are also available. The data is split into training, validation and test parts, and all preparation steps, such as filling missing values and scaling, are learned from the training part only. After that, the same loop runs for each new batch. AMDA collects evidence, chooses an action, waits for a person to approve it, carries it out and tests the result."));
-add(figure(path.join(FIG, "fig1_amda_workflow_v4.png"), 4.7, "**Fig. 1.** How AMDA works. Part A runs once and creates the first champion. Part B runs for every batch. The figure shows the revised policy of Section 4.5."));
+add(figure(path.join(FIG, "fig1_amda_workflow_v7.png"), 6.3, "**Fig. 1.** How AMDA works. Part A runs once and creates the first champion. Part B runs for every batch, from left to right. The figure shows the revised policy of Section 4.5."));
 add(H2("4.2 Evidence"));
 add(P("The first piece of evidence is how far the new data is from the data the champion was trained on. We use three distances, because each sees something different. The Kolmogorov–Smirnov distance (KS) finds the largest gap between two distributions, the Wasserstein distance (W) tells how far the values have moved, and the Jensen–Shannon distance (JS) [32] compares the two histograms. All of them lie between 0 and 1. We combine them for each feature j and then average over the d features:"));
 add(EQ([sub("s", "j"), " = 0.4 ", sub("KS", "j"), " + 0.3 ", sub("W", "j"), " + 0.3 ", sub("JS", "j"), ",       ", sub("D", "t"), " = ", frac("1", "d"), sum("j=1", "d", sub("s", "j"))], "severity"));
@@ -543,14 +543,9 @@ add(H2("4.6 The Platform"));
 add(P("AMDA runs as a web application with a FastAPI back end, a React front end and a PostgreSQL database. Separate services measure a batch, make the decision, carry out an approved action and switch the champion. If something is missing or a file cannot be read, the service records a SKIP or an error and never fills in a guessed value. The evidence, the decision, the approval and the test result of every step are stored, so it is possible to find out months later why a certain model was in use. A language model can explain a decision in plain words, and a separate LangGraph [34] workflow lets users look at a single batch more closely. The language model only sees decisions that have already been made and has no way to change them."));
 
 add(H1("5. Experimental Setup"));
-add(H2("5.1 Research Questions"));
-add(P("We ran two studies. The first tests the initial policy, called A0, and shows which of its parts matter. The second compares AMDA-R with other methods. They answer six questions:"));
-add(BUL("**RQ1:** Is measured loss a better reason to act than drift or a schedule?"));
-add(BUL("**RQ2:** Which parts of AMDA make a difference?"));
-add(BUL("**RQ3:** Do the results depend on the exact costs?"));
-add(BUL("**RQ4:** Is AMDA-R better than A0 on new data?"));
-add(BUL("**RQ5:** How does AMDA-R compare with other methods on real streams?"));
-add(BUL("**RQ6:** What does the gate cost when there is little test data?"));
+add(H2("5.1 Aim of the Experiments"));
+add(P("We ran two studies. The first one tests the initial policy, called A0. We wanted to know whether the measured loss is a better reason to act than drift or a fixed schedule, which parts of AMDA make a difference, and how much the results depend on the exact costs."));
+add(P("The second study is about the revised policy, AMDA-R. We first compare it with A0 on new data and then with the other methods on real streams. At the end we look at the gate alone and measure what it costs when there is little test data."));
 add(H2("5.2 Real-World Datasets"));
 add(P("We use six public data streams from four sources (Table 2). They were chosen because they are often used in work on drift and differ in size, in the number of classes and in the way they change. Rows are always used in their original order, since shuffling would remove the drift."));
 add(TCAP("**Table 2.** Real-world datasets. The three INSECTS rows are separate streams from the same source."));
@@ -594,40 +589,40 @@ add(table(["Method", "What it does"], [
 add(H2("5.5 Test Procedure"));
 add(P("Every method first predicts a batch and only then sees its labels, so an action can help from the next batch on. We report the average macro-F1 over all batches and the total cost, where 1 is one retraining. An action counts even if the gate rejects its result, because the work has been done. Online learners have no comparable unit of cost, so we compare them by macro-F1 only. All values are averages over five random seeds, and approval is automatic. We call a difference clear if its 95% confidence interval (CI) over the five seeds does not contain zero. We make many comparisons and do not correct for this, so a single clear difference is a hint and not a proof. The first study has 920 runs and the second 1,690. Another 2,465 runs compare AMDA-R with A0 on data that we had not used to design it, which gives 5,075 runs in total."));
 add(P("For the second study we fixed the rule for a win before running anything. We call AMDA-R better than another method only if its J is higher on at least four of the six real streams and its average rank is better as well. While the runs were going we found and fixed two programming errors in the handling of missing classes. We did this before looking at any score and repeated the affected runs. All experiments call the same decision code as the platform, and the results of every single run are stored in the project repository. We used Python 3.14.7 with scikit-learn 1.9.1 and River 0.27.0 on an Apple M2 computer with 8 GB of memory."));
-add(P("We also count two kinds of mistakes of the gate. A false rejection is a model that was turned away although it would have been better than the old one on the next batch. A false promotion is a model that was let through although it was worse there. For RQ6 we compare B4 with and without the gate of AMDA-R. The two versions retrain by the same rule, so any difference comes from the gate. The runs were part of the plan, but we decided on this analysis only after we had seen the results."));
+add(P("We also count two kinds of mistakes of the gate. A false rejection is a model that was turned away although it would have been better than the old one on the next batch. A false promotion is a model that was let through although it was worse there. To measure the effect of the gate, we compare B4 with and without the gate of AMDA-R. The two versions retrain by the same rule, so any difference comes from the gate. The runs were part of the plan, but we decided on this analysis only after we had seen the results."));
 
 add(H1("6. Results and Analysis"));
-add(H2("6.1 RQ1: Loss, Drift or Schedule?"));
+add(H2("6.1 Loss, Drift or Schedule"));
 add(P("The clearest case is S4, where only the right answers change (Table 5, Fig. 2). Drift-triggered retraining never notices this, because the inputs look normal, and stays at 0.600. A0 sees the loss, retrains about once and reaches 0.828. Periodic retraining recovers too and reaches 0.771, but it needs 5.0 batches instead of 1.2 and costs 8.0 instead of 1.2. When the old rule returns in S5, A0 brings back its first champion and does not need to train again. This gives 0.817, compared with 0.761 for periodic and 0.686 for drift-triggered retraining. Fig. 3 shows this moment."));
 add(TCAP("**Table 5.** Synthetic scenarios with the Random Forest: macro-F1, with the total cost in parentheses."));
 add(synthTable("rf"));
-add(figure(path.join(RES, "fig_s4_concept_rf_timeseries.png"), 5.6, "**Fig. 2.** Scenario S4 with the Random Forest (one seed). The rule changes at batch 20. B0 and B2 lie on top of each other because the drift alarm never goes off."));
-add(figure(path.join(RES, "fig_s5_recurring_rf_timeseries.png"), 5.6, "**Fig. 3.** Scenario S5 with the Random Forest (one seed). A0 trains a new model for rule B and goes back to its first champion when rule A returns at batch 26."));
 add(P("In the stable stream S1, A0 does nothing, which is right, while periodic retraining replaces a good model by weaker ones and drops from 0.851 to 0.833. In S3, where one class becomes more common, A0 tries to retrain a few times, but the gate stops every candidate. Drift-triggered retraining puts its candidates into use and ends 0.019 lower. In S6 the rule changes for only two batches, and A0 finishes about level with the static model (0.825 against 0.826)."));
 add(P("Slow drift (S7) suits A0 less. There, periodic retraining is slightly ahead with the Random Forest, although not clearly, and updating after every batch is better with SGD (0.848 against 0.827)."));
+add(figure(path.join(RES, "fig_s4_concept_rf_timeseries.png"), 4.85, "**Fig. 2.** Scenario S4 with the Random Forest (one seed). The rule changes at batch 20. B0 and B2 lie on top of each other because the drift alarm never goes off."));
+add(figure(path.join(RES, "fig_s5_recurring_rf_timeseries.png"), 4.85, "**Fig. 3.** Scenario S5 with the Random Forest (one seed). A0 trains a new model for rule B and goes back to its first champion when rule A returns at batch 26."));
 add(P("On ELEC2, all methods that adapt are far better than the static model (Table 6), but A0 is not the best of them. With the Random Forest, drift-triggered retraining scores 0.7340 and A0 0.7261, and A0 also costs more. The difference is small but clear (95% CI −0.0130 to −0.0027). Periodic retraining does about as well as A0 for a quarter of the cost. With SGD, updating after every batch is best (0.7421), while A0 reaches 0.7128 with fewer actions. So on this stream the careful policy pays more and gets less, and the next section shows why."));
 add(TCAP("**Table 6.** ELEC2: average macro-F1 and total cost."));
 add(elec2Short());
-add(H2("6.2 RQ2: Which Parts Matter?"));
+add(H2("6.2 Effect of Each Part"));
 add(P("The gate matters most, and on ELEC2 it does harm. Without it, A0 reaches 0.7449 with the Random Forest, which is the best result in Table 6. Over five seeds the gate rejected 246 of 532 retrained models. In 211 of these cases the reason was one of the limits on accuracy, precision or recall. The test had only 68 rows, so one or two extra mistakes can be enough to break such a limit. ELEC2 also changes from week to week, which means that a model trained on the latest week is often the better one for the next week, even when such a small test cannot prove it. Without the gate the cost falls as well, from 108.0 to 93.1, because better models need fewer repairs later. With SGD the gate also costs more, but its effect on macro-F1 is not clear, and in the synthetic scenarios we see no clear effect either."));
 add(P("REUSE helps the Random Forest when an old pattern returns. In S5 it adds 0.0058 macro-F1 (95% CI +0.0029 to +0.0088), and in S6 it adds 0.0088. With SGD we see no clear gain in these two scenarios. These gains are not large, but reuse saves training time as well. Taking the cost into account mainly prevents useless work: without it, A0 tries to retrain much more often on streams that do not need it, and accuracy does not improve. In S3, for example, this costs 14.4 instead of 2.6 for practically the same macro-F1."));
-add(H2("6.3 RQ3: Do the Costs Matter?"));
+add(H2("6.3 Sensitivity to the Costs"));
 add(P("We repeated the first study with half and double the costs of UPDATE and REUSE, and with half and double the weight of cost as a whole. With the Random Forest almost nothing changes, and A0 wins or loses the same comparisons in 63 of 64 cases. SGD reacts more, because its actions cost nearly the same as a retraining. Here 9 of 96 comparisons change their winner, mostly where the methods were close anyway. When we double the costs, for example, an update becomes more expensive than a retraining and 17.4% of the SGD decisions change. The main findings about changed rules, returning patterns and stable data hold in all cases."));
-add(H2("6.4 RQ4: Is AMDA-R Better than A0?"));
+add(H2("6.4 AMDA-R Compared with A0"));
 add(P(`On data that we had not used to design it, AMDA-R reaches a J of ${f4(held["AMDA|m3_g98|G2"].score)} compared with ${f4(held["AMDA|off|G1"].score)} for A0, and its cost falls from ${held["AMDA|off|G1"].cost.toFixed(2)} to ${held["AMDA|m3_g98|G2"].cost.toFixed(2)}. Nearly all of the gain comes from ELEC2. The simpler gate is responsible for the higher J, and learning from past actions mainly saves cost. The simpler gate rejects fewer good models, but it also lets more bad ones through (Table 7). It is a trade: we lose fewer useful models and accept a little less protection. In no combination of stream and learner did AMDA-R lose more than 0.001 macro-F1.`));
 add(TCAP("**Table 7.** A0 and AMDA-R on data not used to design the revision: averages over 16 combinations of stream and learner. False rejections are the share of better models that were turned away, false promotions the share of worse models that were let through."));
 add(heldTable());
-add(H2("6.5 RQ5: Comparison on Real Streams"));
-add(P("Table 8 shows the results of the main methods. Table 9 applies our rule for a win to every method that maintains a fixed model. The rule only counts streams and says nothing about the size of a difference, so the table also shows on how many streams the difference in J is clear."));
+add(H2("6.5 Comparison on Real Streams"));
+add(P("Table 8 shows the results of the main methods. Table 9 applies our rule for a win to every method that maintains a fixed model. Since the rule only counts streams, the table also shows how many differences in J are clear."));
 add(TCAP("**Table 8.** Real streams: macro-F1, with the total cost in parentheses. The last column is the average rank of J among all policies with the same learner (1 is best)."));
 add(mainRealTable());
-add(TCAP("**Table 9.** AMDA-R against each method on the six real streams: average rank of J (1 is best), streams on which AMDA-R has the higher J, and streams on which it is clearly better / clearly worse. The rule is met if AMDA-R wins on at least four streams and has the better rank."));
+add(TCAP("**Table 9.** AMDA-R against each method on the six real streams: rank of J, wins of AMDA-R in J, and streams on which it is clearly better / clearly worse. The rule needs at least four wins and the better rank."));
 add(winTable());
 add(P(`AMDA-R has a higher J than A0 on all six streams with both learners. The difference is clear on the three INSECTS streams and not on the other three. It is largest on the recurring INSECTS stream, where the Random Forest improves by ${signed(pairOf("INSECTS_RECURRING", "rf", "AMDA_v1.2").d_f1, 3)} macro-F1 (95% CI ${signed(pairOf("INSECTS_RECURRING", "rf", "AMDA_v1.2").d_f1_low, 3)} to ${signed(pairOf("INSECTS_RECURRING", "rf", "AMDA_v1.2").d_f1_high, 3)}).`));
 add(P("The rule is also met against ADWIN, DDM and Page–Hinkley with both learners, and against EDDM with the Random Forest only. This should not be read as a general advantage over drift detectors. If we take both learners together, there are 12 comparisons with each detector. Against ADWIN, AMDA-R is clearly better in 4 of them and clearly worse in 3; against Page–Hinkley the numbers are 5 and 2, and against DDM 4 and 0. All other differences are unclear. ELEC2 also deserves care, because we used its first half to design AMDA-R. Without ELEC2, AMDA-R wins on only three of the five remaining streams against ADWIN with SGD and against Page–Hinkley and EDDM with the Random Forest."));
 add(P(`Against the simple rules AMDA-R does less well. It has the higher J than B4, B2 and B1 on only three of the six streams each, so it does not meet our rule against any of them. B4, which just retrains after a clear loss, has the best average rank (${rank("rf", "B4").toFixed(1)} with the Random Forest and ${rank("sgd", "B4").toFixed(1)} with SGD, against ${rank("rf", REV).toFixed(1)} and ${rank("sgd", REV).toFixed(1)} for AMDA-R). With SGD, AMDA-R also fails to beat B3 and B4 with the gate. Adaptive Random Forest is more accurate than AMDA-R on five streams when AMDA-R uses the Random Forest and on all six when it uses SGD. Its average macro-F1 is ${f3(rsMean("online", "ARF", "f1"))}, compared with ${f3(rsMean("rf", REV, "f1"))} and ${f3(rsMean("sgd", REV, "f1"))}.`));
 
-add(H2("6.6 RQ6: What Does the Gate Cost?"));
+add(H2("6.6 The Cost of the Gate"));
 add(P("AMDA-R and B4 both react to a clear loss, so we wondered why the simpler rule does better on the INSECTS streams. The gate is one of the differences between them, and B4 allows us to look at it alone. Table 10 shows what happens when B4 has to use the gate of AMDA-R."));
 add(TCAP("**Table 10.** Effect of the gate alone: B4 with the gate compared with B4 without it. Change in macro-F1 with its 95% CI over five seeds, and total cost without → with the gate."));
 add(gateTable());
