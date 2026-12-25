@@ -36,7 +36,7 @@ from ..persistence.repository import (
 from ..models.registry import ModelRegistry
 from ..models.artifacts import safe_load_artifact
 from ..storage import ensure_local
-from .candidate_evaluation_policy import MultiMetricPolicyConfig
+from .candidate_evaluation_policy import EVALUATION_POLICIES
 
 logger = logging.getLogger("amda.services.champion_lifecycle")
 
@@ -50,7 +50,7 @@ PROVISIONAL_POLICY_VERSION = "provisional_macro_f1_v1"
 # Registered evaluation policies recognized by the platform
 KNOWN_EVALUATION_POLICIES = {
     PROVISIONAL_POLICY_VERSION,
-    "multi_metric_v1",
+    *EVALUATION_POLICIES,
 }
 
 # Policies that are strictly provisional/diagnostic and CANNOT authorize promotion
@@ -129,9 +129,8 @@ class ChampionLifecycleService:
             )
 
         # Canonical configuration fingerprint resolution
-        if policy_ver == "multi_metric_v1":
-            canonical_cfg = MultiMetricPolicyConfig()
-            canonical_hash = canonical_cfg.content_hash()
+        if policy_ver in EVALUATION_POLICIES:
+            canonical_hash = EVALUATION_POLICIES[policy_ver].content_hash()
             if policy_content_hash is not None and str(policy_content_hash).strip():
                 clean_hash = str(policy_content_hash).strip()
                 if clean_hash != canonical_hash:
@@ -207,8 +206,8 @@ class ChampionLifecycleService:
         verify_project_ownership(project_id, user, required_role="admin")
 
         policy_ver = str(policy_version).strip()
-        if policy_ver == "multi_metric_v1" and not policy_content_hash:
-            policy_content_hash = MultiMetricPolicyConfig().content_hash()
+        if policy_ver in EVALUATION_POLICIES and not policy_content_hash:
+            policy_content_hash = EVALUATION_POLICIES[policy_ver].content_hash()
 
         clean_hash = str(policy_content_hash).strip() if policy_content_hash else ""
 
@@ -432,8 +431,8 @@ class ChampionLifecycleService:
             )
 
         # Verify against canonical registered configuration
-        if policy_ver_str == "multi_metric_v1":
-            canonical_hash = MultiMetricPolicyConfig().content_hash()
+        if policy_ver_str in EVALUATION_POLICIES:
+            canonical_hash = EVALUATION_POLICIES[policy_ver_str].content_hash()
             if content_hash_str != canonical_hash:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,

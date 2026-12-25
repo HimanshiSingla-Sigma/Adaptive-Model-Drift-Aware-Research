@@ -59,7 +59,7 @@ export const ArchitectureDiagram: React.FC = () => {
       id: 3,
       title: 'Candidate Evaluation',
       subtitle: 'Holdout Validation Gate',
-      desc: 'Candidate and champion are scored on the same held-out rows; the multi-metric gate requires a macro-F1 gain with a bootstrap confidence bound above zero and no guardrail regressions.',
+      desc: 'Candidate and champion are scored on the same held-out rows; the gate requires a macro-F1 gain with a bootstrap confidence bound above zero.',
       icon: ShieldCheck,
       slideIcon: ICONS.shieldCheck,
       summary: 'Candidate and champion scored on the same held-out rows.',

@@ -121,7 +121,7 @@ export const CapabilitiesSection: React.FC = () => {
             className="h-full border-0 bg-transparent"
             icon={<Icon><ShieldCheck size={18} /></Icon>}
             title="Evidence-gated promotion"
-            description="A candidate must beat the champion on held-out rows (macro-F1 +0.01 with a bootstrap confidence bound above zero, no guardrail regressions) and is promoted only by explicit approval."
+            description="A candidate must beat the champion on held-out rows (macro-F1 +0.01 with a bootstrap confidence bound above zero) and is promoted only by explicit approval."
           />
         </Pixel>
         <Tilted className="md:col-span-2">

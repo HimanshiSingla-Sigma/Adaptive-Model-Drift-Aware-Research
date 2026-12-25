@@ -35,7 +35,7 @@ from ..storage import ensure_local, persist
 from .monitoring_service import monitoring_service, _encode_labels
 from .candidate_evaluation_policy import (
     MultiMetricEvaluationPolicy,
-    MultiMetricPolicyConfig,
+    active_policy_config,
     EvaluationOutcome,
     default_evaluation_policy,
 )
@@ -214,7 +214,7 @@ class AdaptationExecutionService:
             "acceptance_policy": {
                 "metric": "macro_f1",
                 "margin_threshold": 0.0100,
-                "description": "Candidate must outperform incumbent champion by at least +0.0100 Macro-F1 on holdout validation data.",
+                "description": "Candidate must outperform incumbent champion by at least +0.0100 macro-F1 on held-out rows, with a 95% bootstrap lower bound above zero.",
             },
             "job_status": current_job.get("status") if current_job else ExecutionStatus.PENDING_APPROVAL.value,
             "existing_execution_id": current_job.get("id") if current_job else None,
@@ -599,18 +599,7 @@ class AdaptationExecutionService:
 
         project = self.repo.get_by_id("projects", project_id) or {}
         cfg_dict = (project.get("settings") or {}).get("evaluation_policy_config") or {}
-        policy_config = MultiMetricPolicyConfig(
-            policy_version="multi_metric_v1",
-            margin_threshold=float(cfg_dict.get("margin_threshold", 0.0100)),
-            accuracy_epsilon=float(cfg_dict.get("accuracy_epsilon", 0.0100)),
-            recall_epsilon=float(cfg_dict.get("recall_epsilon", 0.0300)),
-            precision_epsilon=float(cfg_dict.get("precision_epsilon", 0.0300)),
-            bootstrap_b=int(cfg_dict.get("bootstrap_b", 1000)),
-            confidence_level=float(cfg_dict.get("confidence_level", 0.95)),
-            seed=int(cfg_dict.get("seed", 42)),
-            min_holdout_samples=int(cfg_dict.get("min_holdout_samples", 20)),
-            min_class_support=int(cfg_dict.get("min_class_support", 5)),
-        )
+        policy_config = active_policy_config(cfg_dict)
         eval_res = MultiMetricEvaluationPolicy(config=policy_config).evaluate(
             y_true=y_eval, y_pred_candidate=target_preds, y_pred_incumbent=champ_preds,
         )
@@ -650,6 +639,7 @@ class AdaptationExecutionService:
             "evaluated_samples": int(len(y_eval)),
             "gain": eval_res.primary_metric_gain,
             "passed_validation": eval_res.passed,
+            "evaluation_policy_version": policy_config.policy_version,
             "rejection_reasons": eval_res.rejection_reasons,
             "champion_promoted": False,  # switching is the separate approved promotion step
         }
@@ -999,8 +989,7 @@ class AdaptationExecutionService:
 
         # 7. Candidate Multi-Metric Validation Policy Gate (Stage 4.3.3 DEF-AUDIT-01)
         # Evaluates candidate and incumbent on identical holdout observations without refitting preprocessors.
-        # Enforces Macro-F1 improvement, paired bootstrap CI_lower > 0, accuracy floor, per-class recall floor,
-        # and macro-precision floor.
+        # Enforces the active gate (candidate_evaluation_policy.ACTIVE_EVALUATION_POLICY).
         cand_preds = model.predict(X_test)
 
         # Retrieve project settings if specific evaluation policy thresholds are configured
@@ -1008,18 +997,7 @@ class AdaptationExecutionService:
         proj_settings = (project.get("settings") or {}) if project else {}
         policy_cfg_dict = proj_settings.get("evaluation_policy_config") or {}
 
-        policy_config = MultiMetricPolicyConfig(
-            policy_version="multi_metric_v1",
-            margin_threshold=float(policy_cfg_dict.get("margin_threshold", 0.0100)),
-            accuracy_epsilon=float(policy_cfg_dict.get("accuracy_epsilon", 0.0100)),
-            recall_epsilon=float(policy_cfg_dict.get("recall_epsilon", 0.0300)),
-            precision_epsilon=float(policy_cfg_dict.get("precision_epsilon", 0.0300)),
-            bootstrap_b=int(policy_cfg_dict.get("bootstrap_b", 1000)),
-            confidence_level=float(policy_cfg_dict.get("confidence_level", 0.95)),
-            seed=int(policy_cfg_dict.get("seed", 42)),
-            min_holdout_samples=int(policy_cfg_dict.get("min_holdout_samples", 20)),
-            min_class_support=int(policy_cfg_dict.get("min_class_support", 5)),
-        )
+        policy_config = active_policy_config(policy_cfg_dict)
         evaluator = MultiMetricEvaluationPolicy(config=policy_config)
         eval_res = evaluator.evaluate(
             y_true=y_test,
@@ -1098,6 +1076,7 @@ class AdaptationExecutionService:
             "accuracy_gain": acc_gain,
             "evaluation_mode": evaluation_mode,
             "passed_validation": passed,
+            "evaluation_policy_version": policy_config.policy_version,
             "rejection_reasons": rejection_reasons,
             "champion_promoted": False,  # Strict Stage 4.2 guarantee!
         }

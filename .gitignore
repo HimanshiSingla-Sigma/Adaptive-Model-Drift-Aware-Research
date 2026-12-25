@@ -85,3 +85,9 @@ experiments/results/run_*/
 
 # Old iCloud-offloaded installs moved aside (safe to delete)
 .icloud-old/
+
+
+# Public datasets fetched by `python experiments/real_streams_study.py download` (checksums are in that file)
+data/external/airlines/
+data/external/weather/
+data/external/insects/

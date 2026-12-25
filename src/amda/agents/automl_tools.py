@@ -940,7 +940,7 @@ def persist_to_supabase_tool(
 
     # 4. Champion registration (decision U10): never demote or replace an existing champion here.
     #    - No champion yet: the model becomes champion only if it passes the bootstrap gate (atomic insert).
-    #    - Champion exists: the model is a CANDIDATE, evaluated with multi_metric_v1 and promoted explicitly.
+    #    - Champion exists: the model is a CANDIDATE, evaluated with the active promotion gate and promoted explicitly.
     from ..models.registry import ModelRegistry
     from ..persistence.repository import ChampionSwapClientError
     registry = ModelRegistry()

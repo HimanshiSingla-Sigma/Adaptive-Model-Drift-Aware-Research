@@ -117,7 +117,7 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
   const [promoting, setPromoting] = useState<boolean>(false);
   const [promotionReason, setPromotionReason] = useState<string>('');
   // Project whose evaluation policy must be approved (explicit owner/admin step) before promotion
-  const [policyApprovalProject, setPolicyApprovalProject] = useState<string | null>(null);
+  const [policyApproval, setPolicyApproval] = useState<{ projectId: string; version: string } | null>(null);
   const [promotionResult, setPromotionResult] = useState<any | null>(null);
   const [executionError, setExecutionError] = useState<string | null>(null);
 
@@ -249,11 +249,13 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
     setPromoting(true);
     setExecutionError(null);
     try {
+      // Candidates validated before the gate version was recorded used multi_metric_v1
+      const version: string = job.execution_metrics?.evaluation_policy_version || 'multi_metric_v1';
       const approved = await api.getApprovedEvaluationPolicies(job.project_id);
-      if (!approved.includes('multi_metric_v1')) {
-        setPolicyApprovalProject(job.project_id);
+      if (!approved.includes(version)) {
+        setPolicyApproval({ projectId: job.project_id, version });
         setExecutionError(
-          'Promotion requires the evaluation policy "multi_metric_v1" to be approved for this project (owner/admin). Approve it below, then promote.'
+          `Promotion requires the evaluation policy "${version}" to be approved for this project (owner/admin). Approve it below, then promote.`
         );
         return;
       }
@@ -275,10 +277,10 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
   };
 
   const handleApproveEvaluationPolicy = async () => {
-    if (!policyApprovalProject) return;
+    if (!policyApproval) return;
     try {
-      await api.approveEvaluationPolicy(policyApprovalProject, 'multi_metric_v1');
-      setPolicyApprovalProject(null);
+      await api.approveEvaluationPolicy(policyApproval.projectId, policyApproval.version);
+      setPolicyApproval(null);
       setExecutionError(null);
     } catch (err: any) {
       setExecutionError(`Policy approval failed: ${err.message}`);
@@ -1437,8 +1439,8 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
                 const label: Record<string, string> = {
                   CHAMPION_BOOTSTRAPPED: 'Registered as the project champion (passed bootstrap gate)',
                   BOOTSTRAP_REJECTED: 'Not registered: failed the bootstrap gate (does not beat the majority-class baseline)',
-                  CANDIDATE_VALIDATED: 'Candidate passed multi_metric_v1 against the current champion. Promotion is a separate step.',
-                  CANDIDATE_REJECTED: 'Candidate rejected by multi_metric_v1. The current champion is unchanged.',
+                  CANDIDATE_VALIDATED: 'Candidate passed the promotion gate against the current champion. Promotion is a separate step.',
+                  CANDIDATE_REJECTED: 'Candidate rejected by the promotion gate. The current champion is unchanged.',
                   CANDIDATE_INCOMPATIBLE: 'Candidate cannot be compared: feature schema or classes differ from the champion.',
                 };
                 return (
@@ -1838,12 +1840,12 @@ export const AutoMLStudioTab: React.FC<AutoMLStudioTabProps> = ({ session, onOpe
               {executionError && (
                 <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <span>{executionError}</span>
-                  {policyApprovalProject && (
+                  {policyApproval && (
                     <button
                       onClick={handleApproveEvaluationPolicy}
                       className="btn btn-secondary text-xs px-3 py-1.5 shrink-0"
                     >
-                      Approve multi_metric_v1
+                      Approve {policyApproval.version}
                     </button>
                   )}
                 </div>

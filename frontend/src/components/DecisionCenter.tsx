@@ -91,6 +91,8 @@ export const DecisionCenter: React.FC<{ projectId?: string }> = ({ projectId }) 
   const attempts = decision ? data.executions.filter((e) => String(e.decision_id) === decisionId) : [];
   const latest = attempts[0];
   const metrics = latest?.execution_metrics || {};
+  // Candidates validated before the gate version was recorded used multi_metric_v1
+  const gateVersion: string = metrics.evaluation_policy_version || 'multi_metric_v1';
   const promoted = latest?.candidate_model_version_id
     ? data.promotions.find((p) => String(p.candidate_model_version_id) === String(latest.candidate_model_version_id) && p.status === 'APPLIED')
     : undefined;
@@ -105,14 +107,15 @@ export const DecisionCenter: React.FC<{ projectId?: string }> = ({ projectId }) 
   const utilities: Record<string, number> = snap.utility_scores || decision?.utility_scores || {};
   const confByAction: Record<string, number> = snap.confidence_by_action || {};
   const lowerBounds: Record<string, number> = snap.benefit_lower_bounds || {};
+  const recovery: Record<string, number> = snap.recovery_fractions || {};
   const rejected: Record<string, string> = snap.rejected_reasons || {};
   const actions = Object.keys({ ...utilities, ...lowerBounds, ...rejected });
 
   const promote = () => act('Promotion', async () => {
     const approved = await api.getApprovedEvaluationPolicies(projectId);
-    if (!approved.includes('multi_metric_v1')) {
+    if (!approved.includes(gateVersion)) {
       setNeedsPolicyApproval(true);
-      throw new Error('the evaluation policy "multi_metric_v1" must be approved for this project (owner/admin) before promotion.');
+      throw new Error(`the evaluation policy "${gateVersion}" must be approved for this project (owner/admin) before promotion.`);
     }
     await api.promoteCandidate({
       project_id: projectId,
@@ -215,13 +218,14 @@ export const DecisionCenter: React.FC<{ projectId?: string }> = ({ projectId }) 
                 {actions.length > 0 && (
                   <div className="amda-table-scroll">
                     <table className="amda-table">
-                      <thead><tr><th>Action</th><th>Utility</th><th>Benefit lower bound</th><th>Confidence</th><th>Rejected because</th></tr></thead>
+                      <thead><tr><th>Action</th><th>Utility</th><th>Benefit lower bound</th><th title="Share of the predicted benefit that earlier runs of this action achieved on the next batch (1 = no history yet)">Past recovery</th><th>Confidence</th><th>Rejected because</th></tr></thead>
                       <tbody>
                         {actions.map((a) => (
                           <tr key={a} className={a === decision.selected_action ? 'is-selected' : undefined}>
                             <td className="amda-mono">{a}{a === decision.selected_action ? ' (selected)' : ''}</td>
                             <td className="amda-mono"><Value value={num(utilities[a])} /></td>
                             <td className="amda-mono"><Value value={num(lowerBounds[a])} /></td>
+                            <td className="amda-mono"><Value value={num(recovery[a], 2)} /></td>
                             <td className="amda-mono"><Value value={num(confByAction[a], 3)} /></td>
                             <td>{rejected[a] || '—'}</td>
                           </tr>
@@ -293,8 +297,8 @@ export const DecisionCenter: React.FC<{ projectId?: string }> = ({ projectId }) 
                       </button>
                       {needsPolicyApproval && (
                         <button type="button" className="amda-button" disabled={!!busy}
-                          onClick={() => act('Policy approval', async () => { await api.approveEvaluationPolicy(projectId, 'multi_metric_v1'); setNeedsPolicyApproval(false); })}>
-                          Approve evaluation policy multi_metric_v1
+                          onClick={() => act('Policy approval', async () => { await api.approveEvaluationPolicy(projectId, gateVersion); setNeedsPolicyApproval(false); })}>
+                          Approve evaluation policy {gateVersion}
                         </button>
                       )}
                     </div>

@@ -42,6 +42,7 @@ from ..policy.amda_policy import (
     load_policy_config,
 )
 from .monitoring_service import monitoring_service, _encode_labels
+from .action_outcomes import recovery_evidence
 from .candidate_evaluation_policy import bootstrap_gain
 
 logger = logging.getLogger("amda.services.adaptation_decision")
@@ -362,6 +363,8 @@ class AdaptationDecisionService:
             if labels_available and batch_df is not None
             else []
         )
+        # U16: what earlier adaptations of this project really gained scales the benefit each action may claim
+        recovery_fractions, action_outcomes = recovery_evidence(self.repo, project_id, run, self.policy_config)
         state = DecisionState(
             drift_score=dist_severity,
             severity_category=dist_category,
@@ -375,6 +378,7 @@ class AdaptationDecisionService:
             historical_candidates=tuple(historical),
             min_retrain_samples=min_retrain_samples,
             degradation_quantiles=degradation_quantiles,
+            recovery_fractions=recovery_fractions,
         )
 
         # Deterministic fingerprint over every input the policy uses (idempotency, DEF-03)
@@ -383,7 +387,7 @@ class AdaptationDecisionService:
             f"{h.gain_quantiles[5] if h.gain_quantiles else None}"
             for h in historical
         )
-        hist_fp += f"|degq:{degradation_quantiles[5] if degradation_quantiles else None}" 
+        hist_fp += f"|degq:{degradation_quantiles[5] if degradation_quantiles else None}|rho:{recovery_fractions}"
         fp_components = (
             f"{project_id}:{monitoring_run_id}:{model_version_id}:{ref_state_id}:{dist_severity:.4f}:{dist_category}:"
             f"{max_missing_delta:.4f}:{labels_available}:{champion_degradation}:{labelled_count}:{labelled_classes}:"
@@ -434,6 +438,8 @@ class AdaptationDecisionService:
             "confidence": outcome.confidence,
             "confidence_by_action": outcome.confidence_by_action,
             "benefit_lower_bounds": outcome.benefit_lower_bounds,
+            "recovery_fractions": dict(recovery_fractions),
+            "action_outcomes": action_outcomes,
             "confidence_level": self.policy_config.confidence_level,
             "reuse_target_model_version_id": outcome.selected_model_version_id,
             "policy_engine_version": outcome.policy_version,

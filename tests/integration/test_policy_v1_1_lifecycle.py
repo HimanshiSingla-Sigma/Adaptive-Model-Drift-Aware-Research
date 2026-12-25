@@ -81,14 +81,14 @@ class TestPolicyV11Lifecycle(unittest.TestCase):
 
     def _promote(self, pid: str, job: dict) -> dict:
         pol = self.client.post(f"/api/v1/adaptation/projects/{pid}/policies/approve",
-                               json={"policy_version": "multi_metric_v1"}, headers=self.h)
+                               json={"policy_version": "macro_f1_v2"}, headers=self.h)
         self.assertEqual(pol.status_code, 200, pol.text)
         res = self.client.post("/api/v1/adaptation/models/promote", json={
             "project_id": pid,
             "candidate_model_version_id": job["candidate_model_version_id"],
             "expected_current_champion_version_id": job["source_champion_version_id"],
             "expected_evidence_fingerprint": job["evidence_fingerprint"],
-            "promotion_reason": "Passed multi_metric_v1 gate under policy v1.1",
+            "promotion_reason": "Passed macro_f1_v2 gate under policy v1.1",
         }, headers=self.h)
         self.assertEqual(res.status_code, 200, res.text)
         return res.json()
@@ -139,6 +139,49 @@ class TestPolicyV11Lifecycle(unittest.TestCase):
         self.assertFalse(any(code.startswith("ERR_") for code in dec2["reason_codes"]), dec2["reason_codes"])
         self.assertEqual(dec2["selected_action"], "SKIP", "Retrained champion handles regime B")
 
+    def test_u16_outcomes_are_recorded_once_and_scale_the_benefit(self):
+        pid = self._project("v13 Action Outcomes")
+        self._train(pid, regime(300, 61, inverted=False), "a_train")
+        first = regime(200, 62, inverted=True)
+        _, dec = self._monitor_and_decide(pid, first, "b1")
+        snap = dec["evidence_snapshot"]
+        self.assertEqual(dec["selected_action"], "RETRAIN")
+        self.assertEqual((snap["recovery_fractions"]["RETRAIN"], snap["action_outcomes"]), (1.0, []), "cold start")
+        job = self._approve_and_run(dec)              # trained, not promoted: still scored on the next batch
+
+        # The triggering batch again: the candidate was trained on it, so it may not serve as evidence
+        _, again = self._monitor_and_decide(pid, first, "b1_again")
+        self.assertEqual(again["evidence_snapshot"]["action_outcomes"], [])
+
+        _, dec2 = self._monitor_and_decide(pid, regime(200, 63, inverted=True), "b2")
+        used = dec2["evidence_snapshot"]["action_outcomes"]
+        self.assertEqual([(o["execution_id"], o["action"], o["batches_ago"]) for o in used], [(job["id"], "RETRAIN", 0)])
+        self.assertAlmostEqual(used[0]["realised_gain"], used[0]["candidate_macro_f1"] - used[0]["champion_macro_f1"], 5)
+        self.assertGreater(used[0]["realised_gain"], 0.5, "the regime B candidate clearly beats the regime A champion")
+        stored = self.repo.get_adaptation_execution(job["id"])["execution_metrics"]
+        self.assertEqual(stored["next_batch_outcome"]["monitoring_run_id"], dec2["monitoring_run_id"])
+        self.assertTrue(stored["candidate_trained"], "the original execution metrics are kept")
+
+        # Back in regime A the candidate is worse: the batch after b2 does not overwrite the recorded outcome
+        _, dec3 = self._monitor_and_decide(pid, regime(200, 64, inverted=False), "a3")
+        self.assertEqual(dec3["evidence_snapshot"]["action_outcomes"][0]["realised_gain"], used[0]["realised_gain"])
+        self.assertEqual(dec3["evidence_snapshot"]["action_outcomes"][0]["batches_ago"], 1)
+
+    def test_u16_a_retrain_that_did_not_help_lowers_the_next_benefit(self):
+        pid = self._project("v13 Failed Retrain")
+        self._train(pid, regime(300, 71, inverted=False), "a_train")
+        rng = np.random.default_rng(72)
+        noise = lambda seed: regime(200, seed, inverted=False).assign(label=rng.integers(0, 2, 200))   # nothing to learn
+        _, dec = self._monitor_and_decide(pid, noise(73), "n1")
+        self.assertEqual(dec["selected_action"], "RETRAIN")
+        self._approve_and_run(dec)
+        _, dec2 = self._monitor_and_decide(pid, noise(74), "n2")
+        snap = dec2["evidence_snapshot"]
+        self.assertLess(snap["recovery_fractions"]["RETRAIN"], 0.6)
+        self.assertEqual(snap["recovery_fractions"]["UPDATE"], 1.0, "other actions are unaffected")
+        lb = snap["decision_state"]["degradation_quantiles"][5]
+        self.assertAlmostEqual(snap["benefit_lower_bounds"]["RETRAIN"], snap["recovery_fractions"]["RETRAIN"] * lb, 4)
+
     def test_concept_reversal_with_large_reference_is_recoverable(self):
         """U13 regression: a 1200-row reference and an inverted 300-row batch. Under U9 (union training, union
         holdout) the candidate was always rejected; with the window it must pass the gate on new-regime rows."""
@@ -159,7 +202,7 @@ class TestPolicyV11Lifecycle(unittest.TestCase):
         # For a Decision Tree reuse costs about as much as a retrain, so RETRAIN may win (see the unit tests).
         self._train(pid, regime(300, 11, inverted=False), "a_train", model_type="random_forest")
         champ_a = self.repo.get_champion_model_version(pid)[1]
-        # Regime B arrives; a model trained only on B is a candidate (U10), passes multi_metric_v1 against A on
+        # Regime B arrives; a model trained only on B is a candidate (U10), passes macro_f1_v2 against A on
         # B's holdout, and is promoted explicitly. A is archived with its recorded reference.
         b = self._train(pid, regime(300, 12, inverted=True), "b_train", model_type="random_forest")
         self.assertEqual(b["champion_status"], "CANDIDATE_VALIDATED", b["candidate_evaluation"].get("rejection_reasons"))

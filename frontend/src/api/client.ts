@@ -303,7 +303,7 @@ export const api = {
   getApprovedEvaluationPolicies: (projectId: string) =>
     fetchJson<string[]>(`/adaptation/projects/${projectId}/policies/approved`),
 
-  approveEvaluationPolicy: (projectId: string, policyVersion = 'multi_metric_v1') =>
+  approveEvaluationPolicy: (projectId: string, policyVersion: string) =>
     fetchJson<any>(`/adaptation/projects/${projectId}/policies/approve`, {
       method: 'POST',
       body: JSON.stringify({ policy_version: policyVersion }),

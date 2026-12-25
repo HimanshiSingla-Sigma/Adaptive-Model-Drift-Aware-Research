@@ -16,7 +16,7 @@ router = APIRouter(prefix="/adaptation", tags=["Adaptation Decisions & Execution
 class EvaluateDecisionRequest(BaseModel):
     project_id: str
     monitoring_run_id: str
-    policy_version: str = "amda_policy_v1.2"
+    policy_version: str = "amda_policy_v1.3"
     # Recorded for audit; under protocol v1.1 RETRAIN always requires labelled batch rows
     unsupervised_drift_retrain: bool = False
     # None = policy default (frozen min_sample_size = 50 labelled rows)
@@ -253,7 +253,7 @@ def get_champion_history(
 
 
 class ApproveEvaluationPolicyRequest(BaseModel):
-    policy_version: str = Field(..., description="Evaluation policy version to approve (e.g. multi_metric_v1)")
+    policy_version: str = Field(..., description="Evaluation policy version to approve (e.g. macro_f1_v2)")
     policy_content_hash: Optional[str] = Field(None, description="Exact configuration fingerprint (SHA-256[:16])")
 
 

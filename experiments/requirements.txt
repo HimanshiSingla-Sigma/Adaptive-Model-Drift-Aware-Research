@@ -1,0 +1,3 @@
+# Extra packages for the baseline experiments only; the platform and its Docker image do not use them.
+river==0.27.0
+narwhals==2.31.0

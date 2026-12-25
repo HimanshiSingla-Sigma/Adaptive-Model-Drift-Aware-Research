@@ -1,7 +1,7 @@
 """Decision U10 (2026-10-29): gated bootstrap registration of the first champion.
 
 - First model: champion only if its macro-F1 beats the training-majority baseline with 95% CI_lower > 0.
-- Later trainings in a project with a champion: CANDIDATE, evaluated with multi_metric_v1, promoted explicitly.
+- Later trainings in a project with a champion: CANDIDATE, evaluated with macro_f1_v2, promoted explicitly.
 - Registration is atomic: a project can never end up with zero or two champions from training.
 """
 
@@ -172,13 +172,13 @@ class TestBootstrapGateAPI(unittest.TestCase):
                          "Training never replaces an existing champion")
 
         self.client.post(f"/api/v1/adaptation/projects/{pid}/policies/approve",
-                         json={"policy_version": "multi_metric_v1"}, headers=self.h)
+                         json={"policy_version": "macro_f1_v2"}, headers=self.h)
         promo = self.client.post("/api/v1/adaptation/models/promote", json={
             "project_id": pid,
             "candidate_model_version_id": ev["candidate_model_version_id"],
             "expected_current_champion_version_id": ev["source_champion_version_id"],
             "expected_evidence_fingerprint": ev["evidence_fingerprint"],
-            "promotion_reason": "Manual training candidate passed multi_metric_v1",
+            "promotion_reason": "Manual training candidate passed macro_f1_v2",
         }, headers=self.h)
         self.assertEqual(promo.status_code, 200, promo.text)
         self.assertEqual(str(self.repo.get_champion_model_version(pid)[1]["id"]), ev["candidate_model_version_id"])

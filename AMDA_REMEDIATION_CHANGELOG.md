@@ -197,3 +197,26 @@ Found by walking sign-up → train → monitor → decide → approve → run in
 | `tests/unit/test_groq_explainer.py` | New test: no candidate → not reported as rejected | |
 | `frontend/src/components/SettingsModal.tsx` | Shows the actual v1.1 policy values (calibrated θ, τ 0.05/0.10 absolute, λ and costs, 95% lower bound) instead of invented ones (0.15 PSI, −0.05, 0.80 confidence); "AMDA v4.4" removed; Supabase text no longer claims RLS (the API uses the service-role key) | Invented configuration |
 | `frontend/src/components/SimpleMarkdown.tsx` (new) | Shared minimal Markdown renderer (React elements only) used by AutoML Studio and LangGraph | |
+
+# U16, U17 — Action-specific benefit and new promotion gate (approved 2026-12-24)
+
+Policy version `amda_policy_v1.3`, gate version `macro_f1_v2`. Evidence: `experiments/results/benefit_gate_v1`. No database migration.
+
+| File | Change |
+|---|---|
+| `src/amda/policy/action_benefit.py`, `src/amda/policy/amda_policy.py`, `configs/policies/amda_policy_v1_1.yaml` | The benefit an action may claim is its 95% lower bound times rho, the share of the predicted benefit that earlier runs of that action achieved. No history gives rho = 1 (the v1.2 rule) |
+| `src/amda/services/action_outcomes.py` (new) | Scores every executed candidate, promoted or not, against the old champion on the next different labelled batch and stores the result once in `execution_metrics.next_batch_outcome` |
+| `src/amda/services/candidate_evaluation_policy.py` | New gate `macro_f1_v2`: macro-F1 gain >= 0.01 with a 95% lower bound above zero. Accuracy, precision and recall changes are still reported but no longer block |
+| `src/amda/services/champion_lifecycle_service.py`, `adaptation_execution_service.py`, `training_registration.py` | New candidates use `macro_f1_v2`; candidates validated under `multi_metric_v1` stay promotable. **Each project must approve `macro_f1_v2` before its next promotion** |
+| `frontend/src/components/DecisionCenter.tsx`, `AutoMLStudioTab.tsx` | Approve the version the candidate was evaluated with; the decision page shows "Past recovery" per action |
+| `frontend/src/types/index.ts` | `hyperparameter_tuning` was missing from the type, so `tsc` failed |
+
+**Trade-off:** on the held-out runs false rejections fell from 52% to 33%, but false promotions rose from 26% to 44%.
+
+**Not covered:** the LangGraph and what-if paths pass no history (rho = 1). UPDATE is still not executable in the platform.
+
+# U18 — Real streams and external baselines (approved 2026-12-24)
+
+`experiments/real_streams_study.py`, rules in `protocol_v1_1.yaml`. River 0.27.0 is listed in `experiments/requirements.txt` only; the platform does not use it.
+
+Result: AMDA v1.3 meets the pre-registered claim rule against ADWIN, Page-Hinkley, DDM, v1.2 and the static model for both learners, but not against loss-triggered retraining without a gate (B4), drift-triggered (B2) or periodic (B1) retraining. Adaptive Random Forest has the higher macro-F1 on 5 of 6 (RF) and 6 of 6 (SGD) real streams. See `U18_result` in the protocol.

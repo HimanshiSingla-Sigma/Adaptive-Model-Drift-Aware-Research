@@ -106,3 +106,80 @@ amendments:
     gate: "bootstrap_chance_v1: 95% percentile-bootstrap CI lower bound (B=1000, seed 42) of macroF1_model - macroF1_chance > 0"
     chance: "expected macro-F1 of guessing each class with its training frequency q_k when it occurs with holdout frequency p_k: mean_k 2 p_k q_k / (p_k + q_k)"
     measured_effect: "40 datasets each: pure noise 0% (default) / 2.5% (tuned) pass (experiments/gate_noise_check.py -> experiments/results/gate_u15/noise_check.json); clear signal 95% / 100% pass; weak signal 25% / 20% pass"
+
+  # ---- U16 / U17: written 2026-12-24, before any run of experiments/benefit_gate_study.py -------------------------
+  U16_action_specific_benefit:   # approved by the operator 2026-12-24
+    problem: "U3 gives RETRAIN and UPDATE the same benefit LB(Delta_t), so the cheaper action always wins; and a measured loss is assumed fully recoverable"
+    benefit: "b_t(a) = rho_t(a) * LB_0.95(evidence_t(a)); evidence = champion degradation (RETRAIN, UPDATE) or measured gain (REUSE)"
+    rho: "rho_t(a) = clip((m0 * tau + sum_i w_i g_i) / (m0 * tau + sum_i w_i p_i), 0, 1), tau = tau_perf_severe, w_i = gamma^(age of i in batches)"
+    p_i: "LB_0.95(evidence) at the decision that triggered execution i of action a"
+    g_i: "realised gain: macro-F1(candidate) - macro-F1(champion before the action) on the batch AFTER execution i, once its labels arrive"
+    causality: "only outcomes labelled before the current decision enter rho"
+    selection: "every executed candidate is scored, promoted or not, so the gate does not bias rho; actions not executed are not observed"
+    cold_start: "rho = 1 with no outcomes, which is exactly the U3 rule; old outcomes decay, so an action that failed is eventually tried again"
+    settings_compared: {off: "rho = 1 (v1.2)", m0: [1, 3], gamma: [0.90, 0.98]}
+
+  U17_promotion_gates:   # approved by the operator 2026-12-24
+    problem: "multi_metric_v1 rejects many candidates that do better on the next batch when the holdout is small"
+    gates:
+      G0: "none"
+      G1: "multi_metric_v1 (current)"
+      G2: "macro-F1 only: gain >= 0.01 and two-sided 95% bootstrap CI lower bound > 0"
+      G3: "non-inferiority: one-sided 95% lower bound of the macro-F1 gain > -0.05"
+      G4: "sample-size adaptive: gain >= 0.01 and no guardrail regression that is statistically significant (one-sided 95% upper bound of the change < -tolerance); tolerances as in G1"
+      G5: "next-batch shadow: the G4 rule applied to the whole next batch while the old champion keeps serving; promotion is one batch later"
+    data_adequacy: "20 rows and 5 per class for G1-G5, as in multi_metric_v1; otherwise not promoted"
+    error_rates:
+      beneficial: "candidate macro-F1 > champion macro-F1 on the next batch (harmful: <)"
+      false_rejection_rate: "beneficial and not promoted / beneficial"
+      false_promotion_rate: "harmful and promoted / harmful"
+      G5_note: "G5 decides on the next batch, so its candidates are judged on the batch after that"
+
+  U16_U17_evaluation:
+    score: "J = mean prequential macro-F1 - 0.05 * total cost / number of batches (0.05 = lambda * tau, the exchange rate the engine already uses)"
+    development: {elec2: "batches 0-64 only", synthetic_seeds: [3001, 3002, 3003], elec2_seeds: [3001, 3002, 3003]}
+    selection: "of the 5 benefit settings x 6 gates, the highest J averaged with equal weight over the 16 stream x learner cells; ties to the simpler setting"
+    held_out: {elec2: "full replay, scored on batches 65-129 only", synthetic_seeds: "4001-4020", elec2_seeds: "4001-4005"}
+    comparators: ["v1.2 (rho off, G1)", "B0", "B1", "B2", "B3 (SGD)", "B4: RETRAIN if LB_0.95(Delta_t) > 0.05, no gate"]
+    adoption_rule: "the selected setting replaces v1.2 in the platform only if its held-out J averaged over the 16 cells is higher and no cell loses more than 0.01 macro-F1"
+    known_limitation: "ELEC2 batches 65-129 were already seen under v1.2 and in the pilot that motivated U17, so only the synthetic seeds are fully unseen"
+
+  U16_U17_result:   # added 2026-12-24 after the runs; experiments/results/benefit_gate_v1
+    selected: {m0: 3, gamma: 0.98, gate: "G2"}
+    held_out: "J 0.8152 vs 0.8104 for v1.2; largest macro-F1 loss in a cell 0.0006; adoption rule met"
+    adopted_as: "amda_policy_v1.3 and gate macro_f1_v2 (the guardrail changes are still reported, no longer enforced)"
+    caveat: "the G2 gate alone reaches J 0.8153, so the score gain comes from the gate; rho lowers cost but not J"
+
+  # ---- U18: written 2026-12-24, before any accuracy or cost on these streams was computed (only file integrity, class
+  # ---- counts and the speed of the online learners were looked at) -------------------------------------------------
+  U18_real_streams_and_baselines:   # library and downloads approved by the operator 2026-12-24
+    amda: "v1.3 frozen as selected in U16_U17 (rho m0 = 3, gamma = 0.98; gate G2); nothing is tuned on these streams"
+    new_real_streams:
+      WEATHER: {rows: 18159, classes: 2, initial: 1460, batch: 365, note: "NOAA daily records, rain yes/no"}
+      AIRLINES: {rows: 539383, classes: 2, initial: 5000, batch: 4000, note: "flight delay; airline and airports coded by their position in the file's nominal lists"}
+      INSECTS_ABRUPT: {rows: 52848, classes: 6, initial: 2000, batch: 500}
+      INSECTS_GRADUAL: {rows: 24150, classes: 6, initial: 2000, batch: 500}
+      INSECTS_RECURRING: {rows: 79986, classes: 6, initial: 2000, batch: 500, note: "incremental_reoccurring_balanced"}
+    order: "rows in file order (time); incomplete last batch dropped"
+    also_run: ["ELEC2, all 130 batches (seen before)", "synthetic S1-S7"]
+    seeds: [4001, 4002, 4003, 4004, 4005]
+    experiment_A_maintenance_policies:   # identical learner (rf, sgd), identical batches; a retrain uses 80% of the batch
+      - "AMDA v1.3, AMDA v1.2, B0, B1, B2, B3 (SGD)"
+      - "B4: retrain if the 95% lower bound of the loss > 0.05, no gate; B4G: the same with gate G2"
+      - "ADWIN, DDM, EDDM, PH (Page-Hinkley): the detector reads the deployed model's 0/1 errors row by row; if it signals within the batch, retrain on that batch without a gate and reset the detector. river 0.27.0 defaults; ADWIN and PH count only increases of the error"
+    experiment_B_online_learners:
+      methods: ["ARF: Adaptive Random Forest", "HAT: Hoeffding Adaptive Tree", "LB: Leveraging Bagging of Hoeffding trees"]
+      protocol: "trained on the same initial rows; each batch is predicted in full before the learner sees its labels, so labels arrive at the same time as for AMDA; then the learner learns all rows of the batch. river defaults"
+    measures: "mean prequential macro-F1; J as in U16_U17 (experiment A only, because online learners have no retrain unit); CPU seconds of the whole run, monitoring and evidence included"
+    reporting: "every stream x learner x method, wins and losses alike; paired seed intervals of AMDA v1.3 minus each method; average ranks over the 6 real streams. Seeds vary the learner, not the real stream, so the intervals do not cover stream uncertainty"
+    amendment_2026_12_25: "after 384 of 1690 runs, before any score was looked at: INSECTS batches can lack a class and scikit-learn's SGD then refuses it in later updates, which crashed a run. The missing class is now added with zero weights and the lowest existing intercept before an UPDATE. Second fix: the check for at least 2 rows per class counted an absent class as 0 rows and wrongly skipped such batches. All INSECTS runs of the maintenance policies (227) were discarded and repeated; two-class streams and online learners are unaffected"
+    claim_rule: "AMDA is called better than a method only if its J is higher on at least 4 of the 6 real streams for that learner and its average rank is better"
+
+  U18_result:   # added 2026-12-25; experiments/results/real_streams_v1 (1690 runs, 5 seeds, none missing)
+    claim_rule_met_rf: ["ADWIN", "PH", "EDDM", "DDM", "AMDA v1.2", "B0", "B4G"]
+    claim_rule_not_met_rf: ["B4", "B2", "B1"]
+    claim_rule_met_sgd: ["ADWIN", "PH", "DDM", "AMDA v1.2", "B0"]
+    claim_rule_not_met_sgd: ["EDDM", "B4", "B4G", "B3", "B2", "B1"]
+    online_learners: "ARF has higher macro-F1 than AMDA v1.3 on 5 of 6 real streams (RF) and 6 of 6 (SGD)"
+    weakness: "on the INSECTS streams ungated retraining (B4) beats gated retraining (B4G, AMDA)"
+    rule: "v1.3 is not retuned on these streams; a changed gate needs new, unseen data"

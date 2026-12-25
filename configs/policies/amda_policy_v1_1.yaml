@@ -4,7 +4,7 @@
 # Numeric values are carried over unchanged from the frozen configs/policies/default_amda.yaml
 # and protocol_v1.yaml; only the decision rules changed (see protocol_v1_1.yaml).
 policy:
-  version: "amda_policy_v1.2"   # v1.1 rules + U14 measured costs (2026-11-03)
+  version: "amda_policy_v1.3"   # v1.1 rules + U14 measured costs (2026-11-03) + U16 action-specific benefit (2026-12-24)
   base_config: "configs/policies/default_amda.yaml"
 
 drift_severity:
@@ -50,3 +50,10 @@ confidence:
   level: 0.95
   bootstrap_b: 1000
   seed: 42
+
+# U16 (protocol_v1_1.yaml): b(a) = rho_a * lower bound, where rho_a is the share of the predicted benefit that earlier
+# executions of the action realised on the next labelled batch. Values selected on the development data of
+# experiments/benefit_gate_study.py.
+action_benefit:
+  prior_strength: 3
+  decay: 0.98

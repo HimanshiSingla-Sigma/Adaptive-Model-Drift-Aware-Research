@@ -229,7 +229,7 @@ def fit_on_window(kind: str, seed: int, window: pd.DataFrame, features: List[str
                   ) -> Tuple[Optional[Pipeline], Optional[pd.DataFrame], Optional[pd.DataFrame]]:
     """U13: train on the labelled batch (80%, stratified), keep 20% as the gate holdout. None if not trainable."""
     y = window[target].to_numpy()
-    if len(np.unique(y)) < 2 or np.bincount(y).min() < 2:
+    if len(np.unique(y)) < 2 or np.unique(y, return_counts=True)[1].min() < 2:
         return None, None, None
     train, hold = train_test_split(window, test_size=HOLDOUT_FRACTION, stratify=y, random_state=seed)
     model = make_model(kind, seed)
@@ -349,7 +349,7 @@ def run_stream(stream: Stream, variant: str, kind: str, seed: int, cfg: PolicyCo
             else:
                 cand, train, hold = None, None, None
                 y_b = y
-                if len(np.unique(y_b)) >= 2 and np.bincount(y_b).min() >= 2 and hasattr(champ.model[-1], "partial_fit"):
+                if len(np.unique(y_b)) >= 2 and np.unique(y_b, return_counts=True)[1].min() >= 2 and hasattr(champ.model[-1], "partial_fit"):
                     train, hold = train_test_split(batch, test_size=HOLDOUT_FRACTION, stratify=y_b, random_state=seed)
                     train, hold = train.reset_index(drop=True), hold.reset_index(drop=True)
                     cand = copy.deepcopy(champ.model)

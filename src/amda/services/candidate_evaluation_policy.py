@@ -15,7 +15,7 @@ Evaluation Dimensions:
 from __future__ import annotations
 import json
 import hashlib
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field, asdict, replace
 from typing import Dict, Any, List, Optional, Tuple, Set, Sequence
 import numpy as np
 
@@ -54,6 +54,25 @@ class MultiMetricPolicyConfig:
         """Returns deterministic SHA-256 hash of canonical configuration parameters."""
         canonical = json.dumps(asdict(self), sort_keys=True)
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
+
+
+# U17 (protocol_v1_1.yaml): macro_f1_v2 keeps the gain, uncertainty and data-adequacy rules of multi_metric_v1 and drops
+# its accuracy / precision / recall guardrails: a tolerance of 1.0 can never be exceeded, and the changes stay reported.
+EVALUATION_POLICIES: Dict[str, MultiMetricPolicyConfig] = {
+    "multi_metric_v1": MultiMetricPolicyConfig(),
+    "macro_f1_v2": MultiMetricPolicyConfig(
+        policy_version="macro_f1_v2", accuracy_epsilon=1.0, recall_epsilon=1.0, precision_epsilon=1.0),
+}
+ACTIVE_EVALUATION_POLICY = "macro_f1_v2"
+
+
+def active_policy_config(overrides: Optional[Dict[str, Any]] = None) -> MultiMetricPolicyConfig:
+    """The gate new candidates are evaluated with, plus a project's optional overrides (an override changes the
+    content hash, so promotion fails closed)."""
+    base = EVALUATION_POLICIES[ACTIVE_EVALUATION_POLICY]
+    changes = {k: type(v)(overrides[k]) for k, v in asdict(base).items()
+               if k != "policy_version" and k in (overrides or {})}
+    return replace(base, **changes)
 
 
 @dataclass

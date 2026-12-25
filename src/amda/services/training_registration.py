@@ -1,7 +1,7 @@
 """Registration of operator-initiated training results (decision U10, 2026-10-29).
 
 When a project already has a champion, a newly trained model is only a CANDIDATE. It is evaluated
-head-to-head against the champion on the candidate's own holdout with the frozen multi_metric_v1 gate.
+head-to-head against the champion on the candidate's own holdout with the active promotion gate.
 The operator's training request is recorded as an explicit RETRAIN decision and execution, so the
 existing approved, atomic promotion endpoint can promote the candidate. Nothing here changes the champion.
 """
@@ -17,27 +17,15 @@ import pandas as pd
 
 from ..models.artifacts import safe_load_artifact
 from ..persistence.repository import AMDARepository
-from .candidate_evaluation_policy import MultiMetricEvaluationPolicy, MultiMetricPolicyConfig
+from .candidate_evaluation_policy import MultiMetricEvaluationPolicy, MultiMetricPolicyConfig, active_policy_config
 
 logger = logging.getLogger("amda.services.training_registration")
 
 
 def project_evaluation_policy_config(repo: AMDARepository, project_id: str) -> MultiMetricPolicyConfig:
-    """multi_metric_v1 with the project's optional overrides (an override changes the hash, so promotion fails closed)."""
+    """The active gate with the project's optional overrides (an override changes the hash, so promotion fails closed)."""
     project = repo.get_by_id("projects", str(project_id)) or {}
-    cfg = (project.get("settings") or {}).get("evaluation_policy_config") or {}
-    return MultiMetricPolicyConfig(
-        policy_version="multi_metric_v1",
-        margin_threshold=float(cfg.get("margin_threshold", 0.0100)),
-        accuracy_epsilon=float(cfg.get("accuracy_epsilon", 0.0100)),
-        recall_epsilon=float(cfg.get("recall_epsilon", 0.0300)),
-        precision_epsilon=float(cfg.get("precision_epsilon", 0.0300)),
-        bootstrap_b=int(cfg.get("bootstrap_b", 1000)),
-        confidence_level=float(cfg.get("confidence_level", 0.95)),
-        seed=int(cfg.get("seed", 42)),
-        min_holdout_samples=int(cfg.get("min_holdout_samples", 20)),
-        min_class_support=int(cfg.get("min_class_support", 5)),
-    )
+    return active_policy_config((project.get("settings") or {}).get("evaluation_policy_config"))
 
 
 def evaluate_manual_candidate(
@@ -96,6 +84,7 @@ def evaluate_manual_candidate(
         "candidate_model_version_id": candidate_model_version_id,
         "gain": eval_res.primary_metric_gain,
         "passed_validation": eval_res.passed,
+        "evaluation_policy_version": policy_config.policy_version,
         "rejection_reasons": eval_res.rejection_reasons,
         "evaluation_mode": "HEAD_TO_HEAD_HOLDOUT",
         "champion_promoted": False,

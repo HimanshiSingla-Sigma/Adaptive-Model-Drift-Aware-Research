@@ -51,7 +51,7 @@ class TestPolicyV11(unittest.TestCase):
 
     def test_config_file_matches_frozen_values(self):
         cfg = load_policy_config()
-        self.assertEqual(cfg.version, "amda_policy_v1.2")
+        self.assertEqual(cfg.version, "amda_policy_v1.3")
         # U14: lambda derived from the thresholds; fallback costs = most expensive measured cost of each action
         self.assertEqual(cfg.cost_lambda, cfg.tau_perf_moderate / (cfg.tau_perf_severe * cfg.cost_retrain))
         self.assertEqual((cfg.cost_lambda, cfg.cost_retrain, cfg.cost_update, cfg.cost_reuse), (0.5, 1.0, 0.76, 0.93))

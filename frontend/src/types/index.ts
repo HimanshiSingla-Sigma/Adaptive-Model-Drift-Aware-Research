@@ -214,6 +214,17 @@ export interface AutoMLPipelineResult {
   champion_status?: string;
   bootstrap_gate?: any;
   candidate_evaluation?: any;
+  /** Cross-validated grid search on the training split; `tuned: false` carries the reason it was skipped */
+  hyperparameter_tuning?: {
+    tuned: boolean;
+    reason?: string;
+    cv_folds?: number;
+    candidates_evaluated?: number;
+    best_params?: Record<string, unknown>;
+    best_cv_macro_f1_mean?: number;
+    best_cv_macro_f1_std?: number;
+    default_cv_macro_f1_mean?: number | null;
+  };
   dataset_name: string;
   target_column: string;
   model_type: string;

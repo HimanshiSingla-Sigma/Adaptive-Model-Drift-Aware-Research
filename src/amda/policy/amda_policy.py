@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import yaml
 
-POLICY_VERSION = "amda_policy_v1.2"   # v1.1 rules + U14 measured costs per estimator
+POLICY_VERSION = "amda_policy_v1.3"   # v1.1 rules + U14 measured costs + U16 action-specific benefit
 DEFAULT_CONFIG_PATH = Path("configs/policies/amda_policy_v1_1.yaml")
 ACTIONS = ("SKIP", "REUSE", "UPDATE", "RETRAIN")
 # Model labels used by the AutoML pipeline -> estimator class names (the registry stores class names)
@@ -54,6 +54,8 @@ class PolicyConfig:
     min_update_samples: int = 30
     min_validation_gain: float = 0.01
     critical_missingness_delta: float = 0.40
+    benefit_prior_strength: float = 3.0   # U16: m0, the weight of the "recovers everything" starting assumption
+    benefit_decay: float = 0.98           # U16: gamma, the weight an outcome keeps per later labelled batch
     update_capable_estimators: Tuple[str, ...] = (
         "SGDClassifier", "SGDRegressor", "PassiveAggressiveClassifier", "MultinomialNB",
     )
@@ -97,6 +99,8 @@ def load_policy_config(path: Optional[Path] = None) -> PolicyConfig:
         tau_perf_moderate=float(perf.get("tau_perf_moderate", 0.05)),
         tau_perf_severe=float(perf.get("tau_perf_severe", 0.10)),
         confidence_level=float((raw.get("confidence") or {}).get("level", 0.95)),
+        benefit_prior_strength=float((raw.get("action_benefit") or {}).get("prior_strength", 3.0)),
+        benefit_decay=float((raw.get("action_benefit") or {}).get("decay", 0.98)),
         cost_lambda=float(costs.get("lambda", 0.50)),
         cost_retrain=float(costs.get("retrain", 1.00)),
         cost_update=float(costs.get("update", 0.30)),
@@ -163,6 +167,9 @@ class DecisionState:
     retrain_budget_available: bool = True
     # Bootstrap quantiles (0..100th percentile) of champion_degradation; None = confidence unavailable (U3)
     degradation_quantiles: Optional[Tuple[float, ...]] = None
+    # U16: ((action, rho), ...), the share of the predicted benefit that past executions of the action realised
+    # (policy/action_benefit.py); None or a missing action = 1, i.e. the U3 rule
+    recovery_fractions: Optional[Tuple[Tuple[str, float], ...]] = None
 
     def to_dict(self) -> Dict[str, Any]:
         d = asdict(self)
@@ -211,6 +218,11 @@ def prob_exceeds(quantiles: Tuple[float, ...], threshold: float) -> float:
 def break_even(action: str, cfg: PolicyConfig) -> float:
     """Benefit at which U(action) equals U(SKIP): Delta / tau_severe = lambda * (c_a - c_skip)."""
     return cfg.cost_lambda * (cfg.cost(action) - cfg.cost_skip) * cfg.tau_perf_severe
+
+
+def prob_exceeds_break_even(quantiles: Tuple[float, ...], action: str, rho: float, cfg: PolicyConfig) -> float:
+    """Q for the action-specific benefit rho * Delta (U16); an action that recovers nothing cannot break even."""
+    return prob_exceeds(quantiles, break_even(action, cfg) / rho) if rho > 0 else 0.0
 
 
 def classify_evidence(state: DecisionState, cfg: PolicyConfig) -> str:
@@ -299,7 +311,10 @@ def decide(state: DecisionState, cfg: Optional[PolicyConfig] = None) -> PolicyOu
             rejected[a] = "No resamplable performance evidence: confidence unavailable, so no adaptation (fail closed)."
 
     # Utilities: U(a) = LB_level(Delta_a) / tau_severe - lambda * c_a   (measured benefit only)
+    # U16: the benefit of each action is scaled by its observed recovery fraction rho_a (1 when none is supplied)
     lam, tau = cfg.cost_lambda, cfg.tau_perf_severe
+    rho = {a: 1.0 for a in ACTIONS}
+    rho.update({a: min(1.0, max(0.0, float(v))) for a, v in (state.recovery_fractions or ())})
     utilities: Dict[str, float] = {"SKIP": round(-lam * cfg.cost_skip, 6)}
     lower: Dict[str, float] = {}
     conf: Dict[str, float] = {}
@@ -308,16 +323,16 @@ def decide(state: DecisionState, cfg: Optional[PolicyConfig] = None) -> PolicyOu
         deg_lb = lower_bound(deg_q, level)
         for a in ("RETRAIN", "UPDATE"):
             if a in feasible:
-                lower[a] = round(deg_lb, 6)
-                conf[a] = round(prob_exceeds(deg_q, break_even(a, cfg)), 4)
-                utilities[a] = round(deg_lb / tau - lam * cfg.cost(a), 6)
+                lower[a] = round(rho[a] * deg_lb, 6)
+                conf[a] = round(prob_exceeds_break_even(deg_q, a, rho[a], cfg), 4)
+                utilities[a] = round(rho[a] * deg_lb / tau - lam * cfg.cost(a), 6)
     if eligible_reuse:
         # Highest lower-bound gain wins; ties -> most recently created version (stable two-pass sort)
         by_recency = sorted(eligible_reuse, key=lambda c: c.created_at, reverse=True)
         best_reuse = sorted(by_recency, key=lambda c: -lower_bound(c.gain_quantiles, level))[0]
-        gain_lb = lower_bound(best_reuse.gain_quantiles, level)
+        gain_lb = rho["REUSE"] * lower_bound(best_reuse.gain_quantiles, level)
         lower["REUSE"] = round(gain_lb, 6)
-        conf["REUSE"] = round(prob_exceeds(best_reuse.gain_quantiles, break_even("REUSE", cfg)), 4)
+        conf["REUSE"] = round(prob_exceeds_break_even(best_reuse.gain_quantiles, "REUSE", rho["REUSE"], cfg), 4)
         utilities["REUSE"] = round(gain_lb / tau - lam * cfg.cost_reuse, 6)
 
     # Deterministic selection: highest utility, ties broken by the configured order (SKIP first)
