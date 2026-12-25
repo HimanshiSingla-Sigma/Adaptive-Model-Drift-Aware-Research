@@ -385,8 +385,8 @@ add(new Paragraph({ children: [T("Research Article", { size: 18, smallCaps: true
 add(new Paragraph({ children: [T("AMDA: Adaptive Model Drift-Aware MLOps for Evidence-Based Machine Learning Model Adaptation", { bold: true, size: 34 })],
   alignment: AlignmentType.LEFT, spacing: { after: 240, line: 300 } }));
 add(new Paragraph({ children: [T("Himanshi Singla", { size: 24 }), T("1,*", { size: 24, superScript: true }), T(", Eklavya Gogia", { size: 24 }), T("1", { size: 24, superScript: true })], spacing: { after: 100 } }));
-add(new Paragraph({ children: [T("1", { size: 18, superScript: true }), T("[Department], [Institution], [City], [Country]", { size: 18, italics: true })], spacing: { after: 20 } }));
-add(new Paragraph({ children: [T("*", { size: 18, superScript: true }), T("Corresponding author: [e-mail address]", { size: 18, italics: true })], spacing: { after: 320 } }));
+add(new Paragraph({ children: [T("1", { size: 18, superScript: true }), T("Department of Computer Science, The NorthCap University, Gurgaon, India", { size: 18, italics: true })], spacing: { after: 20 } }));
+add(new Paragraph({ children: [T("*", { size: 18, superScript: true }), T("Corresponding author: singlahimanshi2@gmail.com", { size: 18, italics: true })], spacing: { after: 320 } }));
 
 // Abstract and keywords in a ruled, lightly shaded box: a one-cell table (docx-js writes paragraph borders in an
 // order Word's schema rejects, table borders are fine)
@@ -792,10 +792,10 @@ add(BUL("An evaluation of decisions taken by human approvers."));
 add(H1("Declarations"));
 const DECL = (label, text) => { afterBlock = true; add(P(`**${label}.** ${text}`)); };
 DECL("Funding", "The authors received no funding for this work.");
-DECL("Competing interests", "[State any competing interests, or “The authors declare no competing interests.”]");
+DECL("Competing interests", "The authors declare no competing interests.");
 DECL("Data availability", "ELEC2 and Airlines are available on OpenML (data ids 151 and 1169); Weather and the INSECTS streams are public and are fetched by experiments/real_streams_study.py. The original per-batch results (runs.jsonl), the configuration files and the analysis tables are in the project repository.");
 DECL("Code availability", "The platform, the experiment runners and the analysis scripts (folder experiments) are available at https://github.com/HimanshiSingla-Sigma/Adaptive-Model-Drift-Aware-Research.");
-DECL("Author contributions", "[Describe each author’s contribution.]");
+DECL("Author contributions", "H. Singla led the work: conceptualisation, methodology, software, data curation, experiments, formal analysis, visualisation and writing of the original draft. E. Gogia contributed to the data collection, the literature survey, and the review and editing of the manuscript.");
 
 
 add(H1("Appendix: Complete Results of the Real-Stream Study"));
