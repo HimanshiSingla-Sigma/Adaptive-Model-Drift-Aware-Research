@@ -384,7 +384,7 @@ add(new Paragraph({ children: [T("Research Article", { size: 18, smallCaps: true
   border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: "000000", space: 4 } } }));
 add(new Paragraph({ children: [T("AMDA: Adaptive Model Drift-Aware MLOps for Evidence-Based Machine Learning Model Adaptation", { bold: true, size: 34 })],
   alignment: AlignmentType.LEFT, spacing: { after: 240, line: 300 } }));
-add(new Paragraph({ children: [T("Himanshi Singla", { size: 24 }), T("1,*", { size: 24, superScript: true }), T(", Eklavya Gogia", { size: 24 }), T("1", { size: 24, superScript: true })], spacing: { after: 100 } }));
+add(new Paragraph({ children: [T("Himanshi Singla", { size: 24 }), T("1,*", { size: 24, superScript: true }), T(", Eklavya Gogia", { size: 24 }), T("1", { size: 24, superScript: true }), T(", Garima Sharma", { size: 24 }), T("1", { size: 24, superScript: true })], spacing: { after: 100 } }));
 add(new Paragraph({ children: [T("1", { size: 18, superScript: true }), T("Department of Computer Science, The NorthCap University, Gurgaon, India", { size: 18, italics: true })], spacing: { after: 20 } }));
 add(new Paragraph({ children: [T("*", { size: 18, superScript: true }), T("Corresponding author: singlahimanshi2@gmail.com", { size: 18, italics: true })], spacing: { after: 320 } }));
 
@@ -426,7 +426,7 @@ const lit = [
   ["Katalay, Dimandja & Masakuna [1], 2025", "Multi-criteria statistical triggers for cost-effective automated classifier retraining in cloud MLOps.", "Retraining is the only response; no reuse, update or explicit no-action decision.", "Four actions chosen by a cost-penalised utility over measured benefit."],
   ["Shakhovska & Pukach [2], 2025", "Severity-aware adaptation using KS, Wasserstein and JS with severity-dependent responses.", "Severity is used as the decision signal; drift is not checked against measured harm.", "Severity is calibrated and reported, but benefit comes only from label-based performance."],
   ["Mahadevan & Mathioudakis (CARA) [3], 2023", "Cost-aware retraining weighing staleness against retraining cost.", "Retrain-or-not decision.", "Cost enters every action’s utility; REUSE and UPDATE are cheaper alternatives."],
-  ["Komorniczak & Ksieniewicz (PADD) [4], 2024", "Unsupervised drift detection from neural activations.", "Detection alone does not decide an action; label-free drift cannot show harm.", "Unlabelled drift is recorded and the decision fails closed to SKIP until labels confirm harm."],
+  ["Komorniczak & Ksieniewicz (PADD) [4], 2025", "Unsupervised drift detection from neural activations.", "Detection alone does not decide an action; label-free drift cannot show harm.", "Unlabelled drift is recorded and the decision fails closed to SKIP until labels confirm harm."],
   ["Yang et al. (DriftVis) [5], 2020", "Visual analytics for diagnosing drift and its link to accuracy.", "Diagnosis, not an automated policy.", "Structured evidence feeds an automated, auditable decision and a gated promotion."],
   ["Gunasekara et al. [6], 2024", "Survey of recurrent concept drift on data streams.", "Motivates reuse of past knowledge without a deployable compatibility mechanism.", "REUSE requires regime compatibility and a positive paired gain."],
   ["Majidi et al. (SimReuse) [7], 2026", "Similarity-based reuse of past models for recurring distributions.", "Reuse is the focus; other actions are not jointly decided.", "Reuse competes with SKIP, UPDATE and RETRAIN in one utility."],
@@ -795,7 +795,7 @@ DECL("Funding", "The authors received no funding for this work.");
 DECL("Competing interests", "The authors declare no competing interests.");
 DECL("Data availability", "ELEC2 and Airlines are available on OpenML (data ids 151 and 1169); Weather and the INSECTS streams are public and are fetched by experiments/real_streams_study.py. The original per-batch results (runs.jsonl), the configuration files and the analysis tables are in the project repository.");
 DECL("Code availability", "The platform, the experiment runners and the analysis scripts (folder experiments) are available at https://github.com/HimanshiSingla-Sigma/Adaptive-Model-Drift-Aware-Research.");
-DECL("Author contributions", "H. Singla led the work: conceptualisation, methodology, software, data curation, experiments, formal analysis, visualisation and writing of the original draft. E. Gogia contributed to the data collection, the literature survey, and the review and editing of the manuscript.");
+DECL("Author contributions", "H. Singla led the work: conceptualisation, methodology, software, data curation, experiments, formal analysis, visualisation and writing of the original draft. E. Gogia contributed to the data collection, the literature survey, and the review and editing of the manuscript. G. Sharma supervised the project and advised on the methodology and the evaluation.");
 
 
 add(H1("Appendix: Complete Results of the Real-Stream Study"));
@@ -814,7 +814,7 @@ const refs = [
   "E. K. Katalay, D. O. Dimandja, and J. F. Masakuna, “A multi-criteria automated MLOps pipeline for cost-effective cloud-based classifier retraining in response to data distribution shifts,” arXiv preprint arXiv:2512.11541, 2025.",
   "K. Shakhovska and P. Pukach, “Severity-aware drift adaptation for cost-efficient model maintenance,” AI, vol. 6, no. 11, p. 279, 2025.",
   "A. Mahadevan and M. Mathioudakis, “Cost-effective retraining of machine learning models,” arXiv preprint arXiv:2310.04216, 2023.",
-  "J. Komorniczak and P. Ksieniewicz, “Unsupervised concept drift detection based on parallel activations of neural network,” in Int. Workshop Discovering Drift Phenomena in Evolving Landscapes. Cham, Switzerland: Springer Nature, 2024.",
+  "J. Komorniczak and P. Ksieniewicz, “Unsupervised concept drift detection based on parallel activations of neural network,” in Discovering Drift Phenomena in Evolving Landscapes, LNCS. Cham, Switzerland: Springer, 2025, pp. 111–127.",
   "W. Yang et al., “Diagnosing concept drift with visual analytics,” in Proc. IEEE Conf. Visual Analytics Science and Technology (VAST), 2020.",
   "N. Gunasekara et al., “Recurrent concept drifts on data streams,” in Proc. Int. Joint Conf. Artificial Intelligence (IJCAI), 2024.",
   "F. Majidi et al., “An efficient model maintenance approach for MLOps,” Empirical Software Engineering, vol. 31, no. 1, p. 21, 2026.",
@@ -838,7 +838,7 @@ const refs = [
   "LangChain, “LangGraph: Building stateful, multi-actor applications with LLMs as graphs,” software library, https://github.com/langchain-ai/langgraph, 2024.",
   "A. Bifet and R. Gavaldà, “Learning from time-changing data with adaptive windowing,” in Proc. SIAM Int. Conf. Data Mining (SDM), 2007, pp. 443–448.",
   "J. Gama, P. Medas, G. Castillo, and P. Rodrigues, “Learning with drift detection,” in Advances in Artificial Intelligence (SBIA 2004), LNCS 3171. Springer, 2004, pp. 286–295.",
-  "M. Baena-García et al., “Early drift detection method,” in Proc. 4th Int. Workshop Knowledge Discovery from Data Streams, 2006.",
+  "M. Baena-García, J. del Campo-Ávila, R. Fidalgo, A. Bifet, R. Gavaldà, and R. Morales-Bueno, “Early drift detection method,” in Proc. 4th Int. Workshop Knowledge Discovery from Data Streams, 2006.",
   "E. S. Page, “Continuous inspection schemes,” Biometrika, vol. 41, no. 1/2, pp. 100–115, 1954.",
   "H. M. Gomes et al., “Adaptive random forests for evolving data stream classification,” Machine Learning, vol. 106, no. 9–10, pp. 1469–1495, 2017.",
   "A. Bifet, G. Holmes, and B. Pfahringer, “Leveraging bagging for evolving data streams,” in Machine Learning and Knowledge Discovery in Databases (ECML PKDD), LNCS 6321. Springer, 2010, pp. 135–150.",
@@ -866,7 +866,7 @@ const doc = new Document({
     headers: {
       default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT,
         border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: "8C8C8C", space: 4 } },
-        children: [T("H. Singla, E. Gogia · AMDA: evidence-based model adaptation under drift", { size: 17, italics: true, color: "404040" })] })] }),
+        children: [T("H. Singla, E. Gogia, G. Sharma · AMDA: evidence-based model adaptation under drift", { size: 17, italics: true, color: "404040" })] })] }),
       first: new Header({ children: [new Paragraph({ children: [] })] }),
     },
     footers: {
